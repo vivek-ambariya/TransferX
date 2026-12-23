@@ -1,9 +1,7 @@
 import mongoose from 'mongoose';
-import { z } from 'zod';
 import { env } from '../config/env.js';
 import { User } from '../models/User.js';
 import { Session } from '../models/Session.js';
-import { AppError, asyncHandler } from '../utils/errors.js';
 import {
   hashToken,
   signAccessToken,
@@ -11,32 +9,9 @@ import {
   verifyRefreshToken,
 } from '../utils/jwt.js';
 
-const REFRESH_COOKIE_NAME = 'refreshToken';
+const COOKIE_NAME = 'refreshToken';
 
-const registerSchema = z.object({
-  name: z.string().trim().min(2, 'Name must be at least 2 characters').max(80),
-  email: z.string().trim().email('Valid email is required').toLowerCase(),
-  password: z.string().min(8, 'Password must be at least 8 characters').max(128),
-});
-
-const loginSchema = z.object({
-  email: z.string().trim().email('Valid email is required').toLowerCase(),
-  password: z.string().min(1, 'Password is required'),
-});
-
-const updateProfileSchema = z.object({
-  name: z.string().trim().min(2, 'Name must be at least 2 characters').max(80),
-});
-
-const changePasswordSchema = z.object({
-  currentPassword: z.string().min(1, 'Current password is required'),
-  newPassword: z
-    .string()
-    .min(8, 'New password must be at least 8 characters')
-    .max(128),
-});
-
-function refreshCookieOptions() {
+function getCookieOptions() {
   return {
     httpOnly: true,
     secure: env.nodeEnv === 'production',
@@ -46,8 +21,8 @@ function refreshCookieOptions() {
   };
 }
 
-function clearRefreshCookie(res) {
-  res.clearCookie(REFRESH_COOKIE_NAME, {
+function clearCookie(res) {
+  res.clearCookie(COOKIE_NAME, {
     httpOnly: true,
     secure: env.nodeEnv === 'production',
     sameSite: 'lax',
@@ -55,7 +30,8 @@ function clearRefreshCookie(res) {
   });
 }
 
-async function createSessionAndTokens(user, req, res) {
+// Creates a session in MongoDB and sets the refresh token cookie
+async function createSession(user, req, res) {
   const sessionId = new mongoose.Types.ObjectId();
   const payload = { sub: user._id.toString(), sid: sessionId.toString() };
 
@@ -71,204 +47,248 @@ async function createSessionAndTokens(user, req, res) {
     userId: user._id,
     tokenHash: hashToken(refreshToken),
     userAgent: req.get('user-agent') || 'Unknown device',
-    ipAddress: req.ip || req.socket?.remoteAddress || '',
+    ipAddress: req.ip || '',
     expiresAt,
   });
 
-  res.cookie(REFRESH_COOKIE_NAME, refreshToken, refreshCookieOptions());
+  res.cookie(COOKIE_NAME, refreshToken, getCookieOptions());
   return accessToken;
 }
 
-export const register = asyncHandler(async (req, res) => {
-  const data = registerSchema.parse(req.body);
-
-  const existing = await User.findOne({ email: data.email });
-  if (existing) {
-    throw new AppError('An account with this email already exists', 409);
-  }
-
-  const passwordHash = await User.hashPassword(data.password);
-  const user = await User.create({
-    name: data.name,
-    email: data.email,
-    passwordHash,
-  });
-
-  const accessToken = await createSessionAndTokens(user, req, res);
-
-  res.status(201).json({
-    user: user.toPublicJSON(),
-    accessToken,
-  });
-});
-
-export const login = asyncHandler(async (req, res) => {
-  const data = loginSchema.parse(req.body);
-
-  const user = await User.findOne({ email: data.email }).select('+passwordHash');
-  if (!user) {
-    throw new AppError('Invalid email or password', 401);
-  }
-
-  const isMatch = await user.comparePassword(data.password);
-  if (!isMatch) {
-    throw new AppError('Invalid email or password', 401);
-  }
-
-  const accessToken = await createSessionAndTokens(user, req, res);
-
-  res.json({
-    user: user.toPublicJSON(),
-    accessToken,
-  });
-});
-
-export const refresh = asyncHandler(async (req, res) => {
-  const incomingToken = req.cookies?.[REFRESH_COOKIE_NAME];
-  if (!incomingToken) {
-    throw new AppError('Refresh token missing', 401);
-  }
-
-  let decoded;
+export async function register(req, res, next) {
   try {
-    decoded = verifyRefreshToken(incomingToken);
-  } catch {
-    clearRefreshCookie(res);
-    throw new AppError('Invalid or expired refresh token', 401);
-  }
+    const name = req.body.name?.trim();
+    const email = req.body.email?.trim().toLowerCase();
+    const password = req.body.password;
 
-  const session = await Session.findById(decoded.sid);
-  if (!session || session.revokedAt || session.expiresAt <= new Date()) {
-    clearRefreshCookie(res);
-    throw new AppError('Session has been revoked or expired', 401);
-  }
-
-  if (session.tokenHash !== hashToken(incomingToken)) {
-    // Reuse detected — revoke the compromised session immediately
-    session.revokedAt = new Date();
-    await session.save();
-    clearRefreshCookie(res);
-    throw new AppError('Refresh token reuse detected; session revoked', 401);
-  }
-
-  const user = await User.findById(decoded.sub);
-  if (!user) {
-    clearRefreshCookie(res);
-    throw new AppError('User account no longer exists', 401);
-  }
-
-  const payload = { sub: user._id.toString(), sid: session._id.toString() };
-  const newAccessToken = signAccessToken(payload);
-  const newRefreshToken = signRefreshToken(payload);
-
-  session.tokenHash = hashToken(newRefreshToken);
-  session.lastActiveAt = new Date();
-  await session.save();
-
-  res.cookie(REFRESH_COOKIE_NAME, newRefreshToken, refreshCookieOptions());
-  res.json({
-    user: user.toPublicJSON(),
-    accessToken: newAccessToken,
-  });
-});
-
-export const logout = asyncHandler(async (req, res) => {
-  const incomingToken = req.cookies?.[REFRESH_COOKIE_NAME];
-  if (incomingToken) {
-    try {
-      const decoded = verifyRefreshToken(incomingToken);
-      await Session.findByIdAndUpdate(decoded.sid, { revokedAt: new Date() });
-    } catch {
-      // Ignore invalid token on logout; still clear cookie
+    if (!name || name.length < 2) {
+      return res.status(400).json({ error: 'Name must be at least 2 characters' });
     }
+    if (!email || !email.includes('@')) {
+      return res.status(400).json({ error: 'Valid email is required' });
+    }
+    if (!password || password.length < 8) {
+      return res.status(400).json({ error: 'Password must be at least 8 characters' });
+    }
+
+    const existing = await User.findOne({ email });
+    if (existing) {
+      return res
+        .status(409)
+        .json({ error: 'An account with this email already exists' });
+    }
+
+    const passwordHash = await User.hashPassword(password);
+    const user = await User.create({ name, email, passwordHash });
+    const accessToken = await createSession(user, req, res);
+
+    res.status(201).json({ user: user.toPublicJSON(), accessToken });
+  } catch (err) {
+    next(err);
   }
-  clearRefreshCookie(res);
-  res.json({ message: 'Logged out successfully' });
-});
+}
 
-export const logoutAll = asyncHandler(async (req, res) => {
-  await Session.updateMany(
-    { userId: req.user._id, revokedAt: null },
-    { $set: { revokedAt: new Date() } }
-  );
-  clearRefreshCookie(res);
-  res.json({ message: 'All sessions have been logged out' });
-});
+export async function login(req, res, next) {
+  try {
+    const email = req.body.email?.trim().toLowerCase();
+    const password = req.body.password;
 
-export const getMe = asyncHandler(async (req, res) => {
+    if (!email || !password) {
+      return res.status(400).json({ error: 'Email and password are required' });
+    }
+
+    const user = await User.findOne({ email }).select('+passwordHash');
+    if (!user || !(await user.comparePassword(password))) {
+      return res.status(401).json({ error: 'Invalid email or password' });
+    }
+
+    const accessToken = await createSession(user, req, res);
+    res.json({ user: user.toPublicJSON(), accessToken });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function refresh(req, res, next) {
+  try {
+    const incomingToken = req.cookies?.[COOKIE_NAME];
+    if (!incomingToken) {
+      return res.status(401).json({ error: 'Refresh token missing' });
+    }
+
+    let decoded;
+    try {
+      decoded = verifyRefreshToken(incomingToken);
+    } catch {
+      clearCookie(res);
+      return res.status(401).json({ error: 'Invalid or expired refresh token' });
+    }
+
+    const session = await Session.findById(decoded.sid);
+    if (!session || session.revokedAt || session.expiresAt <= new Date()) {
+      clearCookie(res);
+      return res.status(401).json({ error: 'Session has been revoked or expired' });
+    }
+
+    if (session.tokenHash !== hashToken(incomingToken)) {
+      session.revokedAt = new Date();
+      await session.save();
+      clearCookie(res);
+      return res.status(401).json({ error: 'Session revoked for security' });
+    }
+
+    const user = await User.findById(decoded.sub);
+    if (!user) {
+      clearCookie(res);
+      return res.status(401).json({ error: 'User account no longer exists' });
+    }
+
+    // Rotate tokens
+    const payload = { sub: user._id.toString(), sid: session._id.toString() };
+    const newAccessToken = signAccessToken(payload);
+    const newRefreshToken = signRefreshToken(payload);
+
+    session.tokenHash = hashToken(newRefreshToken);
+    session.lastActiveAt = new Date();
+    await session.save();
+
+    res.cookie(COOKIE_NAME, newRefreshToken, getCookieOptions());
+    res.json({ user: user.toPublicJSON(), accessToken: newAccessToken });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function logout(req, res, next) {
+  try {
+    const incomingToken = req.cookies?.[COOKIE_NAME];
+    if (incomingToken) {
+      try {
+        const decoded = verifyRefreshToken(incomingToken);
+        await Session.findByIdAndUpdate(decoded.sid, { revokedAt: new Date() });
+      } catch {
+        // Ignore invalid token on logout
+      }
+    }
+    clearCookie(res);
+    res.json({ message: 'Logged out successfully' });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function logoutAll(req, res, next) {
+  try {
+    await Session.updateMany(
+      { userId: req.user._id, revokedAt: null },
+      { $set: { revokedAt: new Date() } }
+    );
+    clearCookie(res);
+    res.json({ message: 'All sessions have been logged out' });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export function getMe(req, res) {
   res.json({ user: req.user.toPublicJSON() });
-});
+}
 
-export const updateProfile = asyncHandler(async (req, res) => {
-  const data = updateProfileSchema.parse(req.body);
-  req.user.name = data.name;
-  await req.user.save();
-  res.json({ user: req.user.toPublicJSON() });
-});
+export async function updateProfile(req, res, next) {
+  try {
+    const name = req.body.name?.trim();
+    if (!name || name.length < 2) {
+      return res.status(400).json({ error: 'Name must be at least 2 characters' });
+    }
 
-export const changePassword = asyncHandler(async (req, res) => {
-  const data = changePasswordSchema.parse(req.body);
-
-  const userWithHash = await User.findById(req.user._id).select('+passwordHash');
-  const isMatch = await userWithHash.comparePassword(data.currentPassword);
-  if (!isMatch) {
-    throw new AppError('Current password is incorrect', 400);
+    req.user.name = name;
+    await req.user.save();
+    res.json({ user: req.user.toPublicJSON() });
+  } catch (err) {
+    next(err);
   }
+}
 
-  userWithHash.passwordHash = await User.hashPassword(data.newPassword);
-  await userWithHash.save();
+export async function changePassword(req, res, next) {
+  try {
+    const { currentPassword, newPassword } = req.body;
+    if (!currentPassword || !newPassword || newPassword.length < 8) {
+      return res.status(400).json({
+        error: 'Current password and a new password (min 8 chars) are required',
+      });
+    }
 
-  // Revoke all other active sessions for security
-  const filter = { userId: req.user._id, revokedAt: null };
-  if (req.sessionId) {
-    filter._id = { $ne: req.sessionId };
+    const userWithHash = await User.findById(req.user._id).select('+passwordHash');
+    const isMatch = await userWithHash.comparePassword(currentPassword);
+    if (!isMatch) {
+      return res.status(400).json({ error: 'Current password is incorrect' });
+    }
+
+    userWithHash.passwordHash = await User.hashPassword(newPassword);
+    await userWithHash.save();
+
+    // Sign out all other devices
+    const filter = { userId: req.user._id, revokedAt: null };
+    if (req.sessionId) {
+      filter._id = { $ne: req.sessionId };
+    }
+    await Session.updateMany(filter, { $set: { revokedAt: new Date() } });
+
+    res.json({ message: 'Password updated successfully' });
+  } catch (err) {
+    next(err);
   }
-  await Session.updateMany(filter, { $set: { revokedAt: new Date() } });
+}
 
-  res.json({ message: 'Password updated successfully' });
-});
+export async function getSessions(req, res, next) {
+  try {
+    const sessions = await Session.find({
+      userId: req.user._id,
+      revokedAt: null,
+      expiresAt: { $gt: new Date() },
+    })
+      .sort({ lastActiveAt: -1 })
+      .lean();
 
-export const getSessions = asyncHandler(async (req, res) => {
-  const sessions = await Session.find({
-    userId: req.user._id,
-    revokedAt: null,
-    expiresAt: { $gt: new Date() },
-  })
-    .sort({ lastActiveAt: -1 })
-    .lean();
-
-  res.json({
-    sessions: sessions.map((s) => ({
-      id: s._id.toString(),
-      userAgent: s.userAgent,
-      ipAddress: s.ipAddress,
-      lastActiveAt: s.lastActiveAt,
-      createdAt: s.createdAt,
-      expiresAt: s.expiresAt,
-      isCurrent: req.sessionId === s._id.toString(),
-    })),
-  });
-});
-
-export const revokeSession = asyncHandler(async (req, res) => {
-  const { sessionId } = req.params;
-  if (!mongoose.Types.ObjectId.isValid(sessionId)) {
-    throw new AppError('Invalid session ID', 400);
+    res.json({
+      sessions: sessions.map((s) => ({
+        id: s._id.toString(),
+        userAgent: s.userAgent,
+        ipAddress: s.ipAddress,
+        lastActiveAt: s.lastActiveAt,
+        createdAt: s.createdAt,
+        expiresAt: s.expiresAt,
+        isCurrent: req.sessionId === s._id.toString(),
+      })),
+    });
+  } catch (err) {
+    next(err);
   }
+}
 
-  const session = await Session.findOneAndUpdate(
-    { _id: sessionId, userId: req.user._id, revokedAt: null },
-    { $set: { revokedAt: new Date() } },
-    { new: true }
-  );
+export async function revokeSession(req, res, next) {
+  try {
+    const { sessionId } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(sessionId)) {
+      return res.status(400).json({ error: 'Invalid session ID' });
+    }
 
-  if (!session) {
-    throw new AppError('Active session not found', 404);
+    const session = await Session.findOneAndUpdate(
+      { _id: sessionId, userId: req.user._id, revokedAt: null },
+      { $set: { revokedAt: new Date() } },
+      { new: true }
+    );
+
+    if (!session) {
+      return res.status(404).json({ error: 'Active session not found' });
+    }
+
+    if (req.sessionId === sessionId) {
+      clearCookie(res);
+    }
+
+    res.json({ message: 'Session revoked successfully' });
+  } catch (err) {
+    next(err);
   }
-
-  if (req.sessionId === sessionId) {
-    clearRefreshCookie(res);
-  }
-
-  res.json({ message: 'Session revoked successfully' });
-});
+}

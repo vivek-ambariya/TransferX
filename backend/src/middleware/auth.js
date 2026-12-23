@@ -1,27 +1,25 @@
-import { AppError, asyncHandler } from '../utils/errors.js';
 import { verifyAccessToken } from '../utils/jwt.js';
 import { User } from '../models/User.js';
 
-export const requireAuth = asyncHandler(async (req, _res, next) => {
-  const authHeader = req.headers.authorization;
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    throw new AppError('Authentication required', 401);
-  }
-
-  const token = authHeader.slice(7).trim();
-  let decoded;
+export async function requireAuth(req, res, next) {
   try {
-    decoded = verifyAccessToken(token);
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json({ error: 'Authentication required' });
+    }
+
+    const token = authHeader.slice(7).trim();
+    const decoded = verifyAccessToken(token);
+
+    const user = await User.findById(decoded.sub);
+    if (!user) {
+      return res.status(401).json({ error: 'User account no longer exists' });
+    }
+
+    req.user = user;
+    req.sessionId = decoded.sid || null;
+    next();
   } catch {
-    throw new AppError('Invalid or expired access token', 401);
+    return res.status(401).json({ error: 'Invalid or expired access token' });
   }
-
-  const user = await User.findById(decoded.sub);
-  if (!user) {
-    throw new AppError('User account no longer exists', 401);
-  }
-
-  req.user = user;
-  req.sessionId = decoded.sid || null;
-  next();
-});
+}

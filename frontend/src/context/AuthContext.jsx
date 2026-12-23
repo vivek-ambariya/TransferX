@@ -30,7 +30,7 @@ export function AuthProvider({ children }) {
         method: 'POST',
         body: JSON.stringify({ email, password }),
       },
-      { retryOn401: false }
+      false
     );
     setAccessToken(data.accessToken);
     setUser(data.user);
@@ -44,7 +44,7 @@ export function AuthProvider({ children }) {
         method: 'POST',
         body: JSON.stringify({ name, email, password }),
       },
-      { retryOn401: false }
+      false
     );
     setAccessToken(data.accessToken);
     setUser(data.user);
@@ -53,7 +53,7 @@ export function AuthProvider({ children }) {
 
   async function logout() {
     try {
-      await apiRequest('/auth/logout', { method: 'POST' }, { retryOn401: false });
+      await apiRequest('/auth/logout', { method: 'POST' }, false);
     } finally {
       setAccessToken(null);
       setUser(null);
