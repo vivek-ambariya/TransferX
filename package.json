@@ -1,0 +1,14 @@
+{
+  "name": "transferx",
+  "version": "1.0.0",
+  "private": true,
+  "description": "TransferX - All-in-One File Transfer, Media Compression & Sharing Platform",
+  "scripts": {
+    "infra:up": "docker compose up -d",
+    "infra:down": "docker compose down",
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "test:backend": "npm --prefix backend test",
+    "build:frontend": "npm --prefix frontend run build"
+  }
+}
