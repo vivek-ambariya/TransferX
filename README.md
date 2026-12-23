@@ -120,12 +120,20 @@ npm run build:frontend
 
 ---
 
-## Development Roadmap
+## Development Roadmap (15 Phases)
 
 - [x] **Phase 1** — Project setup, Docker infra, JWT/session authentication, and initial React dashboard
-- [ ] **Phase 2** — Object storage integration (MinIO/S3) and basic file upload, listing, and deletion
-- [ ] **Phase 3** — Large file multipart uploads (up to 5 GB), resumability, cancellation, and cleanup
-- [ ] **Phase 4** — Public share links (passwords, expiry, download limits, revocation, QR codes, ZIP bundles)
-- [ ] **Phase 5** — Background image & video compression workers (Sharp, FFmpeg, BullMQ)
-- [ ] **Phase 6** — Real-time progress (Socket.IO) & QR/PIN cross-device transfer
-- [ ] **Phase 7** — End-to-end testing, Dockerization, and deployment
+- [ ] **Phase 2** — S3/MinIO client setup, `File` Mongoose schema, and file type/size validation
+- [ ] **Phase 3** — Single-file upload, signed download URLs, file listing, and deletion (with ownership checks)
+- [ ] **Phase 4** — React File Dashboard UI (drag-and-drop upload, file list, download, delete, storage usage)
+- [ ] **Phase 5** — Multipart upload backend (`UploadSession` model, initiate, sign parts, complete, abort)
+- [ ] **Phase 6** — Resumable 5 GB upload UI (10 MB chunks, concurrency, progress, pause/cancel, fingerprint resume)
+- [ ] **Phase 7** — Incomplete upload cleanup (24h TTL + scheduled job calling `AbortMultipartUpload`)
+- [ ] **Phase 8** — Public share links backend (`ShareLink` & `DownloadLog` models, password, expiry, max downloads, revocation)
+- [ ] **Phase 9** — Public share UI & multi-file bundles (share modal, QR code, `/s/:token` page, ZIP download, download history)
+- [ ] **Phase 10** — Background job queue setup (BullMQ + Redis + `ProcessingJob` model + worker process)
+- [ ] **Phase 11** — Image compression worker (Sharp: JPG/JPEG/PNG/WebP, quality/format, overwrite vs keep original)
+- [ ] **Phase 12** — Video compression worker (FFmpeg: 480p/720p/1080p/Original, overwrite vs keep original, cleanup)
+- [ ] **Phase 13** — Real-time updates (Socket.IO + Redis emitter for live compression & transfer progress)
+- [ ] **Phase 14** — Cross-device transfer (QR code + 6-digit PIN pairing, scoped guest upload/download)
+- [ ] **Phase 15** — End-to-end testing, security hardening, production Dockerfiles, and deployment guide
