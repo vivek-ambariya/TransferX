@@ -3,6 +3,7 @@ import { connectDB } from './config/db.js';
 import { connectRedis } from './config/redis.js';
 import { env } from './config/env.js';
 
+// Connect to MongoDB and Redis, then start the Express HTTP server
 async function start() {
   await connectDB();
   try {

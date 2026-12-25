@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, HardDriveUpload } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 
+// Render the login page and handle user sign-in
 export function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
@@ -11,6 +12,7 @@ export function LoginPage() {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  // Submit login credentials and redirect to the dashboard on success
   async function handleSubmit(e) {
     e.preventDefault();
     setError('');

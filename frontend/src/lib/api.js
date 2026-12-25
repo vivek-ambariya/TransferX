@@ -1,9 +1,11 @@
 let accessToken = null;
 
+// Store the short-lived access token in JS memory
 export function setAccessToken(token) {
   accessToken = token;
 }
 
+// Request a new access token using the HttpOnly refresh token cookie
 export async function refreshAccessToken() {
   const res = await fetch('/api/auth/refresh', {
     method: 'POST',
@@ -20,6 +22,7 @@ export async function refreshAccessToken() {
   return data;
 }
 
+// Send an authenticated API request and automatically retry once after refreshing an expired token
 export async function apiRequest(path, options = {}, retry = true) {
   const headers = { ...(options.headers || {}) };
 

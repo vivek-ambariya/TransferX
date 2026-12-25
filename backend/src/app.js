@@ -7,6 +7,7 @@ import { env } from './config/env.js';
 import authRoutes from './routes/authRoutes.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 
+// Build and configure the Express application with security, logging, and API routes
 export function createApp() {
   const app = express();
 

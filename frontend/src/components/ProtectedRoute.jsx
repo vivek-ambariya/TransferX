@@ -1,6 +1,7 @@
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 
+// Guard private routes by redirecting unauthenticated users to /login
 export function ProtectedRoute({ children }) {
   const { user, loading } = useAuth();
 

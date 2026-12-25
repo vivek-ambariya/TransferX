@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, HardDriveUpload } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 
+// Render the registration page for creating a new TransferX account
 export function RegisterPage() {
   const { register } = useAuth();
   const navigate = useNavigate();
@@ -12,6 +13,7 @@ export function RegisterPage() {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  // Submit registration details and redirect to the dashboard on success
   async function handleSubmit(e) {
     e.preventDefault();
     setError('');

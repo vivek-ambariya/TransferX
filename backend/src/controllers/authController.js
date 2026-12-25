@@ -11,6 +11,7 @@ import {
 
 const COOKIE_NAME = 'refreshToken';
 
+// Cookie settings for the HttpOnly refresh token
 function getCookieOptions() {
   return {
     httpOnly: true,
@@ -21,6 +22,7 @@ function getCookieOptions() {
   };
 }
 
+// Clear the refresh token cookie from the browser
 function clearCookie(res) {
   res.clearCookie(COOKIE_NAME, {
     httpOnly: true,
@@ -55,6 +57,7 @@ async function createSession(user, req, res) {
   return accessToken;
 }
 
+// Register a new user account, create an active session, and return tokens
 export async function register(req, res, next) {
   try {
     const name = req.body.name?.trim();
@@ -88,6 +91,7 @@ export async function register(req, res, next) {
   }
 }
 
+// Authenticate an existing user by email/password and start a new session
 export async function login(req, res, next) {
   try {
     const email = req.body.email?.trim().toLowerCase();
@@ -109,6 +113,7 @@ export async function login(req, res, next) {
   }
 }
 
+// Rotate the refresh token cookie and issue a fresh access token
 export async function refresh(req, res, next) {
   try {
     const incomingToken = req.cookies?.[COOKIE_NAME];
@@ -159,6 +164,7 @@ export async function refresh(req, res, next) {
   }
 }
 
+// Revoke the current device session and clear the refresh cookie
 export async function logout(req, res, next) {
   try {
     const incomingToken = req.cookies?.[COOKIE_NAME];
@@ -177,6 +183,7 @@ export async function logout(req, res, next) {
   }
 }
 
+// Revoke every active session for the logged-in user across all devices
 export async function logoutAll(req, res, next) {
   try {
     await Session.updateMany(
@@ -190,10 +197,12 @@ export async function logoutAll(req, res, next) {
   }
 }
 
+// Return the currently authenticated user's public profile
 export function getMe(req, res) {
   res.json({ user: req.user.toPublicJSON() });
 }
 
+// Update the logged-in user's display name
 export async function updateProfile(req, res, next) {
   try {
     const name = req.body.name?.trim();
@@ -209,6 +218,7 @@ export async function updateProfile(req, res, next) {
   }
 }
 
+// Verify the current password, save the new password, and sign out all other devices
 export async function changePassword(req, res, next) {
   try {
     const { currentPassword, newPassword } = req.body;
@@ -240,6 +250,7 @@ export async function changePassword(req, res, next) {
   }
 }
 
+// List all active (non-revoked, unexpired) sessions for the logged-in user
 export async function getSessions(req, res, next) {
   try {
     const sessions = await Session.find({
@@ -266,6 +277,7 @@ export async function getSessions(req, res, next) {
   }
 }
 
+// Revoke a specific active session owned by the logged-in user
 export async function revokeSession(req, res, next) {
   try {
     const { sessionId } = req.params;

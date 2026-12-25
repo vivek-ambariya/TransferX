@@ -14,6 +14,7 @@ import {
 import { useAuth } from '../context/AuthContext.jsx';
 import { apiRequest } from '../lib/api.js';
 
+// Convert a byte count into a human-readable string (e.g. 1.50 MB)
 function formatBytes(bytes = 0) {
   if (bytes === 0) return '0 B';
   const units = ['B', 'KB', 'MB', 'GB', 'TB'];
@@ -21,6 +22,7 @@ function formatBytes(bytes = 0) {
   return `${(bytes / Math.pow(1024, i)).toFixed(i === 0 ? 0 : 2)} ${units[i]}`;
 }
 
+// Main authenticated dashboard for overview, account settings, and active sessions
 export function DashboardPage() {
   const { user, setUser, logout, logoutAll } = useAuth();
   const [activeTab, setActiveTab] = useState('overview');
@@ -38,6 +40,7 @@ export function DashboardPage() {
   const [sessions, setSessions] = useState([]);
   const [sessionsLoading, setSessionsLoading] = useState(false);
 
+  // Fetch the user's active device sessions from the backend
   async function loadSessions() {
     setSessionsLoading(true);
     try {
@@ -56,6 +59,7 @@ export function DashboardPage() {
     }
   }, [activeTab]);
 
+  // Save updated profile fields (display name)
   async function handleProfileUpdate(e) {
     e.preventDefault();
     setProfileMsg('');
@@ -72,6 +76,7 @@ export function DashboardPage() {
     }
   }
 
+  // Change the user's password and refresh the active sessions list
   async function handlePasswordChange(e) {
     e.preventDefault();
     setPwMsg('');
@@ -90,6 +95,7 @@ export function DashboardPage() {
     }
   }
 
+  // Revoke a single active session by ID and remove it from the list
   async function handleRevokeSession(sessionId) {
     try {
       await apiRequest(`/auth/sessions/${sessionId}`, { method: 'DELETE' });

@@ -3,6 +3,7 @@ import { env } from './env.js';
 
 let redisClient = null;
 
+// Lazily create and return the shared Redis client instance
 export function getRedis() {
   if (!redisClient) {
     redisClient = new Redis(env.redisUrl, {
@@ -18,6 +19,7 @@ export function getRedis() {
   return redisClient;
 }
 
+// Connect to Redis if not already connected
 export async function connectRedis() {
   const client = getRedis();
   if (client.status === 'wait') {
@@ -27,6 +29,7 @@ export async function connectRedis() {
   return client;
 }
 
+// Gracefully close the Redis connection
 export async function disconnectRedis() {
   if (redisClient && redisClient.status !== 'end') {
     await redisClient.quit();

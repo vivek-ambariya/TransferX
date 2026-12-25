@@ -1,6 +1,7 @@
 import { verifyAccessToken } from '../utils/jwt.js';
 import { User } from '../models/User.js';
 
+// Protect routes by verifying the Bearer access token and attaching req.user
 export async function requireAuth(req, res, next) {
   try {
     const authHeader = req.headers.authorization;

@@ -32,10 +32,12 @@ const userSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+// Compare a plain-text password against the user's stored bcrypt hash
 userSchema.methods.comparePassword = function comparePassword(plainPassword) {
   return bcrypt.compare(plainPassword, this.passwordHash);
 };
 
+// Return a safe user object without sensitive fields like passwordHash
 userSchema.methods.toPublicJSON = function toPublicJSON() {
   return {
     id: this._id.toString(),
@@ -47,6 +49,7 @@ userSchema.methods.toPublicJSON = function toPublicJSON() {
   };
 };
 
+// Hash a plain-text password with bcrypt before saving to MongoDB
 userSchema.statics.hashPassword = function hashPassword(plainPassword) {
   return bcrypt.hash(plainPassword, 12);
 };
