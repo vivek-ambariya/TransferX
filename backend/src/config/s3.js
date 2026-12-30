@@ -1,12 +1,16 @@
 import crypto from 'crypto';
 import {
+  AbortMultipartUploadCommand,
+  CompleteMultipartUploadCommand,
   CreateBucketCommand,
+  CreateMultipartUploadCommand,
   DeleteObjectCommand,
   GetObjectCommand,
   HeadBucketCommand,
   HeadObjectCommand,
   PutObjectCommand,
   S3Client,
+  UploadPartCommand,
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { env } from './env.js';
@@ -85,6 +89,58 @@ export async function deleteStorageObject(storageKey) {
   const command = new DeleteObjectCommand({
     Bucket: env.s3Bucket,
     Key: storageKey,
+  });
+  return getS3Client().send(command);
+}
+
+// Start a new S3/MinIO multipart upload and return its UploadId
+export async function createMultipartUpload(storageKey, mimeType) {
+  const command = new CreateMultipartUploadCommand({
+    Bucket: env.s3Bucket,
+    Key: storageKey,
+    ContentType: mimeType,
+  });
+  const res = await getS3Client().send(command);
+  return res.UploadId;
+}
+
+// Create a pre-signed URL for uploading a single chunk (partNumber starts at 1)
+export async function createPresignedPartUrl(
+  storageKey,
+  uploadId,
+  partNumber,
+  expiresIn = 900
+) {
+  const command = new UploadPartCommand({
+    Bucket: env.s3Bucket,
+    Key: storageKey,
+    UploadId: uploadId,
+    PartNumber: partNumber,
+  });
+  return getSignedUrl(getS3Client(), command, { expiresIn });
+}
+
+// Finalize a multipart upload on S3/MinIO by combining all uploaded parts in order
+export async function completeMultipartUpload(storageKey, uploadId, parts) {
+  const sortedParts = [...parts]
+    .sort((a, b) => a.partNumber - b.partNumber)
+    .map((p) => ({ PartNumber: p.partNumber, ETag: p.eTag }));
+
+  const command = new CompleteMultipartUploadCommand({
+    Bucket: env.s3Bucket,
+    Key: storageKey,
+    UploadId: uploadId,
+    MultipartUpload: { Parts: sortedParts },
+  });
+  return getS3Client().send(command);
+}
+
+// Cancel an incomplete multipart upload on S3/MinIO and free its uploaded parts
+export async function abortMultipartUpload(storageKey, uploadId) {
+  const command = new AbortMultipartUploadCommand({
+    Bucket: env.s3Bucket,
+    Key: storageKey,
+    UploadId: uploadId,
   });
   return getS3Client().send(command);
 }

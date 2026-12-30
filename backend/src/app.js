@@ -6,6 +6,7 @@ import morgan from 'morgan';
 import { env } from './config/env.js';
 import authRoutes from './routes/authRoutes.js';
 import fileRoutes from './routes/fileRoutes.js';
+import multipartRoutes from './routes/multipartRoutes.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 
 // Build and configure the Express application with security, logging, and API routes
@@ -31,6 +32,7 @@ export function createApp() {
 
   app.use('/api/auth', authRoutes);
   app.use('/api/files', fileRoutes);
+  app.use('/api/uploads', multipartRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
