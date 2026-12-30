@@ -128,7 +128,7 @@ npm run build:frontend
 - [x] **Phase 4** — React File Dashboard UI (drag-and-drop upload, file list, download, delete, storage usage)
 - [x] **Phase 5** — Multipart upload backend (`UploadSession` model, initiate, sign parts, complete, abort)
 - [x] **Phase 6** — Resumable 5 GB upload UI (10 MB chunks, concurrency, progress, pause/cancel, fingerprint resume)
-- [ ] **Phase 7** — Incomplete upload cleanup (24h TTL + scheduled job calling `AbortMultipartUpload`)
+- [x] **Phase 7** — Incomplete upload cleanup (24h TTL + scheduled job calling `AbortMultipartUpload`)
 - [x] **Phase 8** — Public share links backend (`ShareLink` & `DownloadLog` models, password, expiry, max downloads, revocation)
 - [x] **Phase 9** — Public share UI & multi-file bundles (share modal, QR code, `/s/:token` page, download history)
 - [ ] **Phase 10** — Background job queue setup (BullMQ + Redis + `ProcessingJob` model + worker process)

@@ -2,6 +2,7 @@ import { createApp } from './app.js';
 import { connectDB } from './config/db.js';
 import { connectRedis } from './config/redis.js';
 import { ensureBucketExists } from './config/s3.js';
+import { startUploadCleanupScheduler } from './jobs/cleanupUploads.js';
 import { env } from './config/env.js';
 
 // Connect to MongoDB and Redis, then start the Express HTTP server
@@ -15,6 +16,7 @@ async function start() {
 
   try {
     await ensureBucketExists();
+    startUploadCleanupScheduler();
   } catch (err) {
     console.warn('S3/MinIO unavailable at startup (continuing):', err.message);
   }
