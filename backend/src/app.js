@@ -7,6 +7,7 @@ import { env } from './config/env.js';
 import authRoutes from './routes/authRoutes.js';
 import fileRoutes from './routes/fileRoutes.js';
 import multipartRoutes from './routes/multipartRoutes.js';
+import shareRoutes from './routes/shareRoutes.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 
 // Build and configure the Express application with security, logging, and API routes
@@ -33,6 +34,7 @@ export function createApp() {
   app.use('/api/auth', authRoutes);
   app.use('/api/files', fileRoutes);
   app.use('/api/uploads', multipartRoutes);
+  app.use('/api/shares', shareRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

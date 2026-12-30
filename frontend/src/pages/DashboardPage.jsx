@@ -14,7 +14,9 @@ import {
 import { useAuth } from '../context/AuthContext.jsx';
 import { apiRequest } from '../lib/api.js';
 import { fetchFiles } from '../lib/filesApi.js';
+import { fetchShareLinks } from '../lib/sharesApi.js';
 import { FilesPanel } from '../components/FilesPanel.jsx';
+import { ShareLinksPanel } from '../components/ShareLinksPanel.jsx';
 
 // Convert a byte count into a human-readable string (e.g. 1.50 MB)
 function formatBytes(bytes = 0) {
@@ -42,16 +44,21 @@ export function DashboardPage() {
   const [sessions, setSessions] = useState([]);
   const [sessionsLoading, setSessionsLoading] = useState(false);
   const [fileCount, setFileCount] = useState(0);
+  const [shareCount, setShareCount] = useState(0);
 
-  // Refresh the user's storage total and file count from the backend
+  // Refresh the user's storage total, file count, and active share link count
   async function refreshStats() {
     try {
-      const [meData, filesData] = await Promise.all([
+      const [meData, filesData, sharesData] = await Promise.all([
         apiRequest('/auth/me'),
         fetchFiles(),
+        fetchShareLinks(),
       ]);
       if (meData?.user) setUser(meData.user);
       setFileCount((filesData?.files || []).length);
+      setShareCount(
+        (sharesData?.shareLinks || []).filter((l) => l.isActive).length
+      );
     } catch {
       // handled gracefully
     }
@@ -135,7 +142,7 @@ export function DashboardPage() {
     { id: 'files', label: 'Files & Uploads', icon: HardDriveUpload },
     { id: 'transfer', label: 'Cross-Device QR', icon: QrCode, badge: 'Phase 14' },
     { id: 'compress', label: 'Compression', icon: Sliders, badge: 'Phase 11' },
-    { id: 'shares', label: 'Share Links', icon: Link2, badge: 'Phase 8' },
+    { id: 'shares', label: 'Share Links', icon: Link2 },
     { id: 'account', label: 'Account & Sessions', icon: Settings },
   ];
 
@@ -239,9 +246,9 @@ export function DashboardPage() {
                 <div className="text-xs uppercase tracking-wider text-slate-400">
                   Active Share Links
                 </div>
-                <div className="text-2xl font-semibold text-white mt-2">0</div>
+                <div className="text-2xl font-semibold text-white mt-2">{shareCount}</div>
                 <div className="text-xs text-slate-500 mt-1">
-                  Public sharing & tracking in Phase 8
+                  Public links with QR &amp; password options
                 </div>
               </div>
             </div>
@@ -267,6 +274,8 @@ export function DashboardPage() {
         )}
 
         {activeTab === 'files' && <FilesPanel onStorageChange={refreshStats} />}
+
+        {activeTab === 'shares' && <ShareLinksPanel onLinksChange={refreshStats} />}
 
         {activeTab === 'account' && (
           <div className="space-y-8">
@@ -433,7 +442,10 @@ export function DashboardPage() {
           </div>
         )}
 
-        {activeTab !== 'overview' && activeTab !== 'account' && activeTab !== 'files' && (
+        {activeTab !== 'overview' &&
+          activeTab !== 'account' &&
+          activeTab !== 'files' &&
+          activeTab !== 'shares' && (
           <div className="rounded-xl border border-dashed border-slate-700 bg-slate-900/30 p-10 text-center">
             <h2 className="text-lg font-medium text-white">
               {navItems.find((i) => i.id === activeTab)?.label}

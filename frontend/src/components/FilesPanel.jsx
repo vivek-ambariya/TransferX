@@ -10,6 +10,7 @@ import {
   Pause,
   Play,
   Search,
+  Share2,
   Trash2,
   UploadCloud,
   X,
@@ -23,6 +24,7 @@ import {
   cancelMultipartUpload,
   uploadFileSmart,
 } from '../lib/multipartUpload.js';
+import { ShareModal } from './ShareModal.jsx';
 
 const CATEGORIES = ['all', 'image', 'video', 'audio', 'document', 'archive', 'other'];
 
@@ -54,6 +56,7 @@ export function FilesPanel({ onStorageChange }) {
   const [search, setSearch] = useState('');
   const [isDragging, setIsDragging] = useState(false);
   const [uploads, setUploads] = useState([]);
+  const [shareFile, setShareFile] = useState(null);
   const controllersRef = useRef(new Map());
 
   // Load the user's files whenever filters change
@@ -421,6 +424,13 @@ export function FilesPanel({ onStorageChange }) {
 
                 <div className="flex items-center gap-1 shrink-0">
                   <button
+                    onClick={() => setShareFile(file)}
+                    className="p-2 rounded-lg text-slate-400 hover:text-emerald-400 hover:bg-slate-800 transition"
+                    title="Share online"
+                  >
+                    <Share2 className="h-4 w-4" />
+                  </button>
+                  <button
                     onClick={() => handleDownload(file)}
                     className="p-2 rounded-lg text-slate-400 hover:text-indigo-400 hover:bg-slate-800 transition"
                     title="Download"
@@ -440,6 +450,16 @@ export function FilesPanel({ onStorageChange }) {
           </div>
         )}
       </div>
+
+      {shareFile && (
+        <ShareModal
+          file={shareFile}
+          onClose={() => setShareFile(null)}
+          onCreated={() => {
+            if (onStorageChange) onStorageChange();
+          }}
+        />
+      )}
     </div>
   );
 }
