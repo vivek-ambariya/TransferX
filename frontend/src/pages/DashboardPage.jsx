@@ -214,7 +214,7 @@ export function DashboardPage() {
                 Welcome back, {user?.name}
               </h1>
               <p className="text-sm text-slate-400 mt-1">
-                Your unified workspace for 5 GB resumable transfers, media compression,
+                Your unified workspace for 10 GB resumable transfers, media compression,
                 and secure sharing.
               </p>
             </div>
@@ -228,7 +228,7 @@ export function DashboardPage() {
                   {formatBytes(user?.storageUsedBytes)}
                 </div>
                 <div className="text-xs text-slate-500 mt-1">
-                  Up to 5 GB per file supported
+                  Up to 10 GB per file supported
                 </div>
               </div>
 

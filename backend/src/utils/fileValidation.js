@@ -1,6 +1,6 @@
 import path from 'path';
 
-export const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024 * 1024; // 5 GB
+export const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024 * 1024; // 10 GB
 
 const BLOCKED_EXTENSIONS = new Set([
   '.exe',
@@ -98,7 +98,7 @@ export function validateFileMetadata({ filename, mimeType, sizeBytes }) {
     return { valid: false, error: 'File size must be greater than 0 bytes' };
   }
   if (size > MAX_FILE_SIZE_BYTES) {
-    return { valid: false, error: 'File size exceeds the 5 GB limit' };
+    return { valid: false, error: 'File size exceeds the 10 GB limit' };
   }
 
   if (!isAllowedFileType(mimeType, sanitizedName)) {

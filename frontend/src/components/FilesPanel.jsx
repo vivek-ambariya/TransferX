@@ -276,7 +276,7 @@ export function FilesPanel({ onStorageChange }) {
           Drag and drop files here, or click to browse
         </p>
         <p className="text-xs text-slate-400 mt-1">
-          Images, videos, audio, documents & archives supported (up to 5 GB per file)
+          Images, videos, audio, documents & archives supported (up to 10 GB per file)
         </p>
       </div>
 
