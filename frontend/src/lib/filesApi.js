@@ -57,9 +57,10 @@ export async function uploadSingleFile(file, onProgress) {
   return confirmed.file;
 }
 
-// Get a temporary signed download URL for a file
-export function getFileDownloadUrl(fileId) {
-  return apiRequest(`/files/${fileId}/download`);
+// Get a temporary signed download or preview URL for a file
+export function getFileDownloadUrl(fileId, mode = 'download') {
+  const suffix = mode === 'preview' ? '?mode=preview' : '';
+  return apiRequest(`/files/${fileId}/download${suffix}`);
 }
 
 // Delete a file from both storage and database

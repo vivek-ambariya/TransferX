@@ -137,9 +137,12 @@ export async function getDownloadUrl(req, res, next) {
       return res.status(404).json({ error: 'File not found' });
     }
 
+    const isPreview = req.query.mode === 'preview';
     const downloadUrl = await createPresignedDownloadUrl(
       file.storageKey,
-      file.originalName
+      file.originalName,
+      900,
+      isPreview
     );
 
     res.json({

@@ -15,9 +15,10 @@ export function createApp() {
   const app = express();
 
   app.use(helmet());
+  const allowedOrigins = env.clientUrl.split(',').map((u) => u.trim());
   app.use(
     cors({
-      origin: env.clientUrl,
+      origin: allowedOrigins,
       credentials: true,
     })
   );

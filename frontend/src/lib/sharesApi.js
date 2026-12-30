@@ -55,11 +55,13 @@ export async function unlockPublicShare(token, password) {
   return data;
 }
 
-// Request a signed download URL for a file inside a public share link
-export async function getPublicFileDownloadUrl(token, fileId) {
-  const res = await fetch(`/api/shares/public/${token}/files/${fileId}/download`, {
-    credentials: 'include',
-  });
+// Request a signed download or preview URL for a file inside a public share link
+export async function getPublicFileDownloadUrl(token, fileId, mode = 'download') {
+  const suffix = mode === 'preview' ? '?mode=preview' : '';
+  const res = await fetch(
+    `/api/shares/public/${token}/files/${fileId}/download${suffix}`,
+    { credentials: 'include' }
+  );
   const data = await res.json();
   if (!res.ok) {
     throw new Error(data?.error || 'Download failed');

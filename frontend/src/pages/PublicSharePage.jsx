@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { Download, File as FileIcon, HardDriveUpload, Lock } from 'lucide-react';
+import { Download, Eye, File as FileIcon, HardDriveUpload, Lock } from 'lucide-react';
 import {
   fetchPublicShare,
   getPublicFileDownloadUrl,
   unlockPublicShare,
 } from '../lib/sharesApi.js';
+import { isPreviewable, PreviewModal } from '../components/PreviewModal.jsx';
 
 // Format byte size into a human-readable string
 function formatBytes(bytes = 0) {
@@ -23,6 +24,7 @@ export function PublicSharePage() {
   const [error, setError] = useState('');
   const [password, setPassword] = useState('');
   const [unlocking, setUnlocking] = useState(false);
+  const [previewState, setPreviewState] = useState(null);
 
   // Load public share metadata or password prompt
   async function loadShare() {
@@ -57,12 +59,24 @@ export function PublicSharePage() {
     }
   }
 
-  // Request a signed download URL and open the file download
+  // Request a signed inline preview URL and open the preview modal
+  async function handlePreview(file) {
+    setError('');
+    try {
+      const res = await getPublicFileDownloadUrl(token, file.id, 'preview');
+      setPreviewState({ file, url: res.downloadUrl });
+      await loadShare();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  // Request a signed download URL and start the file download (mobile-safe)
   async function handleDownload(fileId) {
     setError('');
     try {
       const res = await getPublicFileDownloadUrl(token, fileId);
-      window.open(res.downloadUrl, '_blank', 'noopener,noreferrer');
+      window.location.assign(res.downloadUrl);
       await loadShare();
     } catch (err) {
       setError(err.message);
@@ -132,13 +146,24 @@ export function PublicSharePage() {
                     </div>
                   </div>
                 </div>
-                <button
-                  onClick={() => handleDownload(file.id)}
-                  className="flex items-center gap-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 px-3 py-1.5 text-xs font-medium text-white transition shrink-0"
-                >
-                  <Download className="h-3.5 w-3.5" />
-                  Download
-                </button>
+                <div className="flex items-center gap-2 shrink-0">
+                  {isPreviewable(file.mimeType) && (
+                    <button
+                      onClick={() => handlePreview(file)}
+                      className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 px-3 py-1.5 text-xs font-medium text-white transition"
+                    >
+                      <Eye className="h-3.5 w-3.5" />
+                      Preview
+                    </button>
+                  )}
+                  <button
+                    onClick={() => handleDownload(file.id)}
+                    className="flex items-center gap-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 px-3 py-1.5 text-xs font-medium text-white transition"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    Download
+                  </button>
+                </div>
               </div>
             ))}
 
@@ -152,6 +177,15 @@ export function PublicSharePage() {
           </div>
         ) : null}
       </div>
+
+      {previewState && (
+        <PreviewModal
+          file={previewState.file}
+          previewUrl={previewState.url}
+          onClose={() => setPreviewState(null)}
+          onDownload={() => handleDownload(previewState.file.id)}
+        />
+      )}
     </div>
   );
 }

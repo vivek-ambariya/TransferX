@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   Download,
+  Eye,
   File as FileIcon,
   FileArchive,
   FileAudio,
@@ -25,6 +26,7 @@ import {
   uploadFileSmart,
 } from '../lib/multipartUpload.js';
 import { ShareModal } from './ShareModal.jsx';
+import { isPreviewable, PreviewModal } from './PreviewModal.jsx';
 
 const CATEGORIES = ['all', 'image', 'video', 'audio', 'document', 'archive', 'other'];
 
@@ -57,6 +59,7 @@ export function FilesPanel({ onStorageChange }) {
   const [isDragging, setIsDragging] = useState(false);
   const [uploads, setUploads] = useState([]);
   const [shareFile, setShareFile] = useState(null);
+  const [previewState, setPreviewState] = useState(null);
   const controllersRef = useRef(new Map());
 
   // Load the user's files whenever filters change
@@ -195,6 +198,16 @@ export function FilesPanel({ onStorageChange }) {
     e.preventDefault();
     setIsDragging(false);
     handleFilesSelected(e.dataTransfer.files);
+  }
+
+  // Fetch a signed inline preview URL and open the preview modal
+  async function handlePreview(file) {
+    try {
+      const data = await getFileDownloadUrl(file.id, 'preview');
+      setPreviewState({ file, url: data.downloadUrl });
+    } catch (err) {
+      setError(err.message);
+    }
   }
 
   // Fetch a signed download URL and trigger browser download
@@ -423,6 +436,15 @@ export function FilesPanel({ onStorageChange }) {
                 </div>
 
                 <div className="flex items-center gap-1 shrink-0">
+                  {isPreviewable(file.mimeType) && (
+                    <button
+                      onClick={() => handlePreview(file)}
+                      className="p-2 rounded-lg text-slate-400 hover:text-sky-400 hover:bg-slate-800 transition"
+                      title="Preview"
+                    >
+                      <Eye className="h-4 w-4" />
+                    </button>
+                  )}
                   <button
                     onClick={() => setShareFile(file)}
                     className="p-2 rounded-lg text-slate-400 hover:text-emerald-400 hover:bg-slate-800 transition"
@@ -458,6 +480,15 @@ export function FilesPanel({ onStorageChange }) {
           onCreated={() => {
             if (onStorageChange) onStorageChange();
           }}
+        />
+      )}
+
+      {previewState && (
+        <PreviewModal
+          file={previewState.file}
+          previewUrl={previewState.url}
+          onClose={() => setPreviewState(null)}
+          onDownload={() => handleDownload(previewState.file)}
         />
       )}
     </div>

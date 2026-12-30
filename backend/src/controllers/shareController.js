@@ -350,9 +350,12 @@ export async function downloadPublicFile(req, res, next) {
       userAgent: req.get('user-agent') || 'Unknown',
     });
 
+    const isPreview = req.query.mode === 'preview';
     const downloadUrl = await createPresignedDownloadUrl(
       file.storageKey,
-      file.originalName
+      file.originalName,
+      900,
+      isPreview
     );
 
     res.json({ downloadUrl, filename: file.originalName });

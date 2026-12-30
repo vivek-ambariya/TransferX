@@ -65,12 +65,18 @@ export async function createPresignedUploadUrl(storageKey, mimeType, expiresIn =
   return getSignedUrl(getS3Client(), command, { expiresIn });
 }
 
-// Create a time-limited pre-signed URL for downloading a file as an attachment
-export async function createPresignedDownloadUrl(storageKey, filename, expiresIn = 900) {
+// Create a time-limited pre-signed URL for downloading (attachment) or previewing (inline)
+export async function createPresignedDownloadUrl(
+  storageKey,
+  filename,
+  expiresIn = 900,
+  inline = false
+) {
+  const disposition = inline ? 'inline' : 'attachment';
   const command = new GetObjectCommand({
     Bucket: env.s3Bucket,
     Key: storageKey,
-    ResponseContentDisposition: `attachment; filename="${filename}"`,
+    ResponseContentDisposition: `${disposition}; filename="${filename}"`,
   });
   return getSignedUrl(getS3Client(), command, { expiresIn });
 }
