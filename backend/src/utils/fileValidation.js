@@ -1,0 +1,113 @@
+import path from 'path';
+
+export const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024 * 1024; // 5 GB
+
+const BLOCKED_EXTENSIONS = new Set([
+  '.exe',
+  '.bat',
+  '.cmd',
+  '.msi',
+  '.scr',
+  '.vbs',
+  '.com',
+  '.pif',
+]);
+
+const ALLOWED_MIME_PREFIXES = ['image/', 'video/', 'audio/', 'text/'];
+
+const ALLOWED_EXACT_MIMES = new Set([
+  'application/pdf',
+  'application/zip',
+  'application/x-zip-compressed',
+  'application/x-tar',
+  'application/gzip',
+  'application/x-rar-compressed',
+  'application/vnd.rar',
+  'application/x-7z-compressed',
+  'application/json',
+  'application/xml',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.ms-excel',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'application/vnd.ms-powerpoint',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  'application/octet-stream',
+]);
+
+// Strip directory paths and unsafe characters from a user-supplied filename
+export function sanitizeFilename(filename) {
+  const baseName = path.basename(String(filename || '')).trim();
+  const cleaned = baseName.replace(/[^a-zA-Z0-9._-]/g, '_');
+  return cleaned.slice(0, 200);
+}
+
+// Classify a file into a high-level category based on its MIME type
+export function getFileCategory(mimeType = '') {
+  const mime = mimeType.toLowerCase();
+  if (mime.startsWith('image/')) return 'image';
+  if (mime.startsWith('video/')) return 'video';
+  if (mime.startsWith('audio/')) return 'audio';
+  if (
+    mime.includes('zip') ||
+    mime.includes('tar') ||
+    mime.includes('rar') ||
+    mime.includes('7z') ||
+    mime.includes('gzip')
+  ) {
+    return 'archive';
+  }
+  if (
+    mime === 'application/pdf' ||
+    mime.startsWith('text/') ||
+    mime.includes('word') ||
+    mime.includes('excel') ||
+    mime.includes('powerpoint') ||
+    mime.includes('officedocument')
+  ) {
+    return 'document';
+  }
+  return 'other';
+}
+
+// Check whether the file extension and MIME type are permitted for upload
+export function isAllowedFileType(mimeType = '', filename = '') {
+  const ext = path.extname(filename).toLowerCase();
+  if (BLOCKED_EXTENSIONS.has(ext)) {
+    return false;
+  }
+
+  const mime = mimeType.toLowerCase().trim();
+  if (!mime) return false;
+
+  if (ALLOWED_MIME_PREFIXES.some((prefix) => mime.startsWith(prefix))) {
+    return true;
+  }
+  return ALLOWED_EXACT_MIMES.has(mime);
+}
+
+// Validate filename, MIME type, and size (up to 5 GB) before creating an upload
+export function validateFileMetadata({ filename, mimeType, sizeBytes }) {
+  const sanitizedName = sanitizeFilename(filename);
+  if (!sanitizedName) {
+    return { valid: false, error: 'A valid filename is required' };
+  }
+
+  const size = Number(sizeBytes);
+  if (!Number.isFinite(size) || size <= 0) {
+    return { valid: false, error: 'File size must be greater than 0 bytes' };
+  }
+  if (size > MAX_FILE_SIZE_BYTES) {
+    return { valid: false, error: 'File size exceeds the 5 GB limit' };
+  }
+
+  if (!isAllowedFileType(mimeType, sanitizedName)) {
+    return { valid: false, error: 'This file type is not allowed' };
+  }
+
+  return {
+    valid: true,
+    sanitizedName,
+    category: getFileCategory(mimeType),
+  };
+}

@@ -18,4 +18,10 @@ export const env = {
     process.env.JWT_REFRESH_SECRET || 'dev-refresh-secret-change-in-production-32ch',
   jwtAccessExpiresIn: process.env.JWT_ACCESS_EXPIRES_IN || '15m',
   jwtRefreshExpiresDays: Number(process.env.JWT_REFRESH_EXPIRES_DAYS || 7),
+  s3Endpoint: process.env.S3_ENDPOINT || 'http://127.0.0.1:9000',
+  s3Region: process.env.S3_REGION || 'us-east-1',
+  s3Bucket: process.env.S3_BUCKET || 'transferx-files',
+  s3AccessKey: process.env.S3_ACCESS_KEY || 'transferx',
+  s3SecretKey: process.env.S3_SECRET_KEY || 'transferx123',
+  s3ForcePathStyle: process.env.S3_FORCE_PATH_STYLE !== 'false',
 };

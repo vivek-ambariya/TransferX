@@ -123,7 +123,7 @@ npm run build:frontend
 ## Development Roadmap (15 Phases)
 
 - [x] **Phase 1** — Project setup, Docker infra, JWT/session authentication, and initial React dashboard
-- [ ] **Phase 2** — S3/MinIO client setup, `File` Mongoose schema, and file type/size validation
+- [x] **Phase 2** — S3/MinIO client setup, `File` Mongoose schema, and file type/size validation
 - [ ] **Phase 3** — Single-file upload, signed download URLs, file listing, and deletion (with ownership checks)
 - [ ] **Phase 4** — React File Dashboard UI (drag-and-drop upload, file list, download, delete, storage usage)
 - [ ] **Phase 5** — Multipart upload backend (`UploadSession` model, initiate, sign parts, complete, abort)
