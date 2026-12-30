@@ -1,9 +1,14 @@
 import crypto from 'crypto';
 import {
   CreateBucketCommand,
+  DeleteObjectCommand,
+  GetObjectCommand,
   HeadBucketCommand,
+  HeadObjectCommand,
+  PutObjectCommand,
   S3Client,
 } from '@aws-sdk/client-s3';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { env } from './env.js';
 
 let s3Client = null;
@@ -44,4 +49,42 @@ export async function ensureBucketExists() {
 export function buildStorageKey(userId, sanitizedName) {
   const uniqueId = crypto.randomUUID();
   return `uploads/${userId}/${uniqueId}-${sanitizedName}`;
+}
+
+// Create a time-limited pre-signed URL so the browser can upload directly to S3/MinIO
+export async function createPresignedUploadUrl(storageKey, mimeType, expiresIn = 900) {
+  const command = new PutObjectCommand({
+    Bucket: env.s3Bucket,
+    Key: storageKey,
+    ContentType: mimeType,
+  });
+  return getSignedUrl(getS3Client(), command, { expiresIn });
+}
+
+// Create a time-limited pre-signed URL for downloading a file as an attachment
+export async function createPresignedDownloadUrl(storageKey, filename, expiresIn = 900) {
+  const command = new GetObjectCommand({
+    Bucket: env.s3Bucket,
+    Key: storageKey,
+    ResponseContentDisposition: `attachment; filename="${filename}"`,
+  });
+  return getSignedUrl(getS3Client(), command, { expiresIn });
+}
+
+// Check if an object exists in S3/MinIO and return its metadata (like ContentLength)
+export async function headStorageObject(storageKey) {
+  const command = new HeadObjectCommand({
+    Bucket: env.s3Bucket,
+    Key: storageKey,
+  });
+  return getS3Client().send(command);
+}
+
+// Delete an object from S3/MinIO by its storage key
+export async function deleteStorageObject(storageKey) {
+  const command = new DeleteObjectCommand({
+    Bucket: env.s3Bucket,
+    Key: storageKey,
+  });
+  return getS3Client().send(command);
 }
