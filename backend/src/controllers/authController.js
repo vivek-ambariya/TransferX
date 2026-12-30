@@ -67,7 +67,8 @@ export async function register(req, res, next) {
     if (!name || name.length < 2) {
       return res.status(400).json({ error: 'Name must be at least 2 characters' });
     }
-    if (!email || !email.includes('@')) {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!email || !emailRegex.test(email)) {
       return res.status(400).json({ error: 'Valid email is required' });
     }
     if (!password || password.length < 8) {

@@ -154,6 +154,12 @@ describe('Phase 1 Auth & Session API', () => {
     });
     assert.equal(logoutRes.status, 200);
 
+    // Access token for the logged-out session is also rejected immediately
+    const postLogoutMe = await fetch(`${baseUrl}/api/auth/me`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    assert.equal(postLogoutMe.status, 401);
+
     // Refresh after logout fails
     const postLogoutRefresh = await fetch(`${baseUrl}/api/auth/refresh`, {
       method: 'POST',

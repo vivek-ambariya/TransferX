@@ -1,25 +1,35 @@
 let accessToken = null;
+let refreshInFlight = null;
 
 // Store the short-lived access token in JS memory
 export function setAccessToken(token) {
   accessToken = token;
 }
 
-// Request a new access token using the HttpOnly refresh token cookie
+// Request a new access token using the HttpOnly refresh token cookie (deduplicated)
 export async function refreshAccessToken() {
-  const res = await fetch('/api/auth/refresh', {
-    method: 'POST',
-    credentials: 'include',
-  });
-
-  if (!res.ok) {
-    accessToken = null;
-    return null;
+  if (refreshInFlight) {
+    return refreshInFlight;
   }
 
-  const data = await res.json();
-  accessToken = data.accessToken;
-  return data;
+  refreshInFlight = fetch('/api/auth/refresh', {
+    method: 'POST',
+    credentials: 'include',
+  })
+    .then(async (res) => {
+      if (!res.ok) {
+        accessToken = null;
+        return null;
+      }
+      const data = await res.json();
+      accessToken = data.accessToken;
+      return data;
+    })
+    .finally(() => {
+      refreshInFlight = null;
+    });
+
+  return refreshInFlight;
 }
 
 // Send an authenticated API request and automatically retry once after refreshing an expired token

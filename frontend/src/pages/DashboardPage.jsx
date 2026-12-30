@@ -116,11 +116,15 @@ export function DashboardPage() {
     }
   }
 
-  // Revoke a single active session by ID and remove it from the list
-  async function handleRevokeSession(sessionId) {
+  // Revoke a single active session by ID and sign out if it is the current device
+  async function handleRevokeSession(session) {
     try {
-      await apiRequest(`/auth/sessions/${sessionId}`, { method: 'DELETE' });
-      setSessions((prev) => prev.filter((s) => s.id !== sessionId));
+      await apiRequest(`/auth/sessions/${session.id}`, { method: 'DELETE' });
+      if (session.isCurrent) {
+        await logout();
+        return;
+      }
+      setSessions((prev) => prev.filter((s) => s.id !== session.id));
     } catch {
       // ignore
     }
@@ -415,7 +419,7 @@ export function DashboardPage() {
                         </div>
                       </div>
                       <button
-                        onClick={() => handleRevokeSession(s.id)}
+                        onClick={() => handleRevokeSession(s)}
                         className="p-2 text-slate-400 hover:text-rose-400 transition"
                         title="Revoke session"
                       >
