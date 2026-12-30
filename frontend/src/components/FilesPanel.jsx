@@ -7,16 +7,22 @@ import {
   FileText,
   Film,
   Image as ImageIcon,
+  Pause,
+  Play,
   Search,
   Trash2,
   UploadCloud,
+  X,
 } from 'lucide-react';
 import {
   deleteUserFile,
   fetchFiles,
   getFileDownloadUrl,
-  uploadSingleFile,
 } from '../lib/filesApi.js';
+import {
+  cancelMultipartUpload,
+  uploadFileSmart,
+} from '../lib/multipartUpload.js';
 
 const CATEGORIES = ['all', 'image', 'video', 'audio', 'document', 'archive', 'other'];
 
@@ -48,6 +54,7 @@ export function FilesPanel({ onStorageChange }) {
   const [search, setSearch] = useState('');
   const [isDragging, setIsDragging] = useState(false);
   const [uploads, setUploads] = useState([]);
+  const controllersRef = useRef(new Map());
 
   // Load the user's files whenever filters change
   async function loadFiles() {
@@ -67,38 +74,117 @@ export function FilesPanel({ onStorageChange }) {
     loadFiles();
   }, [category, search]);
 
-  // Upload one or more selected/dropped files sequentially with live progress
+  // Run or resume a single file upload with abort support
+  async function startUploadItem(uploadId, file) {
+    const controller = new AbortController();
+    controllersRef.current.set(uploadId, controller);
+
+    try {
+      await uploadFileSmart(file, {
+        signal: controller.signal,
+        onSession: (session, resumed) => {
+          setUploads((prev) =>
+            prev.map((u) =>
+              u.id === uploadId
+                ? {
+                    ...u,
+                    sessionId: session.id,
+                    resumed,
+                    partsDone: (session.uploadedParts || []).length,
+                    totalParts: session.totalParts,
+                  }
+                : u
+            )
+          );
+        },
+        onProgress: (percent) => {
+          setUploads((prev) =>
+            prev.map((u) => (u.id === uploadId ? { ...u, progress: percent } : u))
+          );
+        },
+      });
+
+      setUploads((prev) =>
+        prev.map((u) =>
+          u.id === uploadId ? { ...u, progress: 100, status: 'done' } : u
+        )
+      );
+      await loadFiles();
+      if (onStorageChange) onStorageChange();
+    } catch (err) {
+      if (err.name === 'AbortError') {
+        setUploads((prev) =>
+          prev.map((u) =>
+            u.id === uploadId && u.status !== 'cancelled'
+              ? { ...u, status: 'paused' }
+              : u
+          )
+        );
+      } else {
+        setUploads((prev) =>
+          prev.map((u) =>
+            u.id === uploadId ? { ...u, status: 'error', error: err.message } : u
+          )
+        );
+      }
+    } finally {
+      controllersRef.current.delete(uploadId);
+    }
+  }
+
+  // Queue selected/dropped files and start uploading them
   async function handleFilesSelected(fileList) {
     const selected = Array.from(fileList || []);
     if (selected.length === 0) return;
 
     setError('');
     for (const file of selected) {
-      const tempId = `${file.name}-${Date.now()}-${Math.random()}`;
+      const uploadId = `${file.name}-${Date.now()}-${Math.random()}`;
       setUploads((prev) => [
-        { id: tempId, name: file.name, size: file.size, progress: 0, status: 'uploading' },
+        {
+          id: uploadId,
+          file,
+          name: file.name,
+          size: file.size,
+          progress: 0,
+          status: 'uploading',
+          sessionId: null,
+          resumed: false,
+        },
         ...prev,
       ]);
 
+      await startUploadItem(uploadId, file);
+    }
+  }
+
+  // Pause an active multipart upload (preserving uploaded chunks on S3/MinIO)
+  function handlePauseUpload(upload) {
+    controllersRef.current.get(upload.id)?.abort();
+  }
+
+  // Resume a paused upload from where it left off
+  function handleResumeUpload(upload) {
+    setUploads((prev) =>
+      prev.map((u) => (u.id === upload.id ? { ...u, status: 'uploading' } : u))
+    );
+    startUploadItem(upload.id, upload.file);
+  }
+
+  // Cancel an upload and clean up incomplete parts on S3/MinIO
+  async function handleCancelUpload(upload) {
+    setUploads((prev) =>
+      prev.map((u) => (u.id === upload.id ? { ...u, status: 'cancelled' } : u))
+    );
+    controllersRef.current.get(upload.id)?.abort();
+    if (upload.sessionId) {
       try {
-        await uploadSingleFile(file, (percent) => {
-          setUploads((prev) =>
-            prev.map((u) => (u.id === tempId ? { ...u, progress: percent } : u))
-          );
-        });
-        setUploads((prev) =>
-          prev.map((u) => (u.id === tempId ? { ...u, progress: 100, status: 'done' } : u))
-        );
-        await loadFiles();
-        if (onStorageChange) onStorageChange();
-      } catch (err) {
-        setUploads((prev) =>
-          prev.map((u) =>
-            u.id === tempId ? { ...u, status: 'error', error: err.message } : u
-          )
-        );
+        await cancelMultipartUpload(upload.sessionId);
+      } catch {
+        // ignore if already cleaned up
       }
     }
+    setUploads((prev) => prev.filter((u) => u.id !== upload.id));
   }
 
   // Handle drag-and-drop file drop event
@@ -191,24 +277,67 @@ export function FilesPanel({ onStorageChange }) {
             </button>
           </div>
           {uploads.map((u) => (
-            <div key={u.id} className="space-y-1">
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-slate-200 truncate max-w-xs">{u.name}</span>
-                <span
-                  className={
-                    u.status === 'error'
-                      ? 'text-rose-400'
+            <div key={u.id} className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="text-slate-200 truncate max-w-xs">{u.name}</span>
+                  {u.resumed && u.status === 'uploading' && (
+                    <span className="text-[10px] rounded-full bg-indigo-500/20 text-indigo-300 px-2 py-0.5 shrink-0">
+                      Resumed ({u.partsDone}/{u.totalParts} parts)
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <span
+                    className={
+                      u.status === 'error'
+                        ? 'text-rose-400'
+                        : u.status === 'done'
+                          ? 'text-emerald-400'
+                          : u.status === 'paused'
+                            ? 'text-amber-300'
+                            : 'text-indigo-300'
+                    }
+                  >
+                    {u.status === 'error'
+                      ? u.error
                       : u.status === 'done'
-                        ? 'text-emerald-400'
-                        : 'text-indigo-300'
-                  }
-                >
-                  {u.status === 'error'
-                    ? u.error
-                    : u.status === 'done'
-                      ? 'Uploaded'
-                      : `${u.progress}%`}
-                </span>
+                        ? 'Uploaded'
+                        : u.status === 'paused'
+                          ? `Paused (${u.progress}%)`
+                          : `${u.progress}%`}
+                  </span>
+
+                  {u.sessionId && u.status === 'uploading' && (
+                    <button
+                      onClick={() => handlePauseUpload(u)}
+                      className="p-1 rounded text-slate-400 hover:text-amber-300 hover:bg-slate-800"
+                      title="Pause upload"
+                    >
+                      <Pause className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+
+                  {u.status === 'paused' && (
+                    <button
+                      onClick={() => handleResumeUpload(u)}
+                      className="p-1 rounded text-slate-400 hover:text-emerald-300 hover:bg-slate-800"
+                      title="Resume upload"
+                    >
+                      <Play className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+
+                  {(u.status === 'uploading' || u.status === 'paused') && (
+                    <button
+                      onClick={() => handleCancelUpload(u)}
+                      className="p-1 rounded text-slate-400 hover:text-rose-400 hover:bg-slate-800"
+                      title="Cancel upload"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
               </div>
               <div className="h-1.5 w-full rounded-full bg-slate-800 overflow-hidden">
                 <div
@@ -217,7 +346,9 @@ export function FilesPanel({ onStorageChange }) {
                       ? 'bg-rose-500'
                       : u.status === 'done'
                         ? 'bg-emerald-500'
-                        : 'bg-indigo-500'
+                        : u.status === 'paused'
+                          ? 'bg-amber-400'
+                          : 'bg-indigo-500'
                   }`}
                   style={{ width: `${u.progress}%` }}
                 />
