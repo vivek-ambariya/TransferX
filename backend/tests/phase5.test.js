@@ -25,7 +25,6 @@ describe('Phase 5 Multipart Upload Backend', () => {
   before(async () => {
     const uri =
       process.env.MONGODB_TEST_URI ||
-      process.env.MONGODB_URI ||
       'mongodb://127.0.0.1:27017/transferx_test';
     await mongoose.connect(uri);
     await User.deleteMany({});
