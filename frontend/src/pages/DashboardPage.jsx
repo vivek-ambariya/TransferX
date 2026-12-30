@@ -13,6 +13,8 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { apiRequest } from '../lib/api.js';
+import { fetchFiles } from '../lib/filesApi.js';
+import { FilesPanel } from '../components/FilesPanel.jsx';
 
 // Convert a byte count into a human-readable string (e.g. 1.50 MB)
 function formatBytes(bytes = 0) {
@@ -39,6 +41,25 @@ export function DashboardPage() {
 
   const [sessions, setSessions] = useState([]);
   const [sessionsLoading, setSessionsLoading] = useState(false);
+  const [fileCount, setFileCount] = useState(0);
+
+  // Refresh the user's storage total and file count from the backend
+  async function refreshStats() {
+    try {
+      const [meData, filesData] = await Promise.all([
+        apiRequest('/auth/me'),
+        fetchFiles(),
+      ]);
+      if (meData?.user) setUser(meData.user);
+      setFileCount((filesData?.files || []).length);
+    } catch {
+      // handled gracefully
+    }
+  }
+
+  useEffect(() => {
+    refreshStats();
+  }, []);
 
   // Fetch the user's active device sessions from the backend
   async function loadSessions() {
@@ -107,10 +128,10 @@ export function DashboardPage() {
 
   const navItems = [
     { id: 'overview', label: 'Overview', icon: FileStack },
-    { id: 'files', label: 'Files & Uploads', icon: HardDriveUpload, badge: 'Phase 2' },
-    { id: 'transfer', label: 'Cross-Device QR', icon: QrCode, badge: 'Phase 6' },
-    { id: 'compress', label: 'Compression', icon: Sliders, badge: 'Phase 5' },
-    { id: 'shares', label: 'Share Links', icon: Link2, badge: 'Phase 4' },
+    { id: 'files', label: 'Files & Uploads', icon: HardDriveUpload },
+    { id: 'transfer', label: 'Cross-Device QR', icon: QrCode, badge: 'Phase 14' },
+    { id: 'compress', label: 'Compression', icon: Sliders, badge: 'Phase 11' },
+    { id: 'shares', label: 'Share Links', icon: Link2, badge: 'Phase 8' },
     { id: 'account', label: 'Account & Sessions', icon: Settings },
   ];
 
@@ -125,7 +146,7 @@ export function DashboardPage() {
             </div>
             <div>
               <div className="font-semibold text-white leading-tight">TransferX</div>
-              <div className="text-xs text-slate-400">v1.0 • Phase 1</div>
+              <div className="text-xs text-slate-400">v1.0 • Phase 4</div>
             </div>
           </div>
 
@@ -204,9 +225,9 @@ export function DashboardPage() {
                 <div className="text-xs uppercase tracking-wider text-slate-400">
                   Uploaded Files
                 </div>
-                <div className="text-2xl font-semibold text-white mt-2">0</div>
+                <div className="text-2xl font-semibold text-white mt-2">{fileCount}</div>
                 <div className="text-xs text-slate-500 mt-1">
-                  Object storage integration in Phase 2
+                  Stored in S3/MinIO object storage
                 </div>
               </div>
 
@@ -216,30 +237,32 @@ export function DashboardPage() {
                 </div>
                 <div className="text-2xl font-semibold text-white mt-2">0</div>
                 <div className="text-xs text-slate-500 mt-1">
-                  Public sharing & tracking in Phase 4
+                  Public sharing & tracking in Phase 8
                 </div>
               </div>
             </div>
 
-            <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-6">
-              <h2 className="text-base font-medium text-white mb-2">
-                Phase 1 Ready: Authentication & Session Security
-              </h2>
-              <p className="text-sm text-slate-400">
-                Your account is protected with Bcrypt password hashing, short-lived
-                Access JWTs, and HttpOnly rotating Refresh Tokens. Manage your profile,
-                password, and active device sessions in{' '}
-                <button
-                  onClick={() => setActiveTab('account')}
-                  className="text-indigo-400 hover:text-indigo-300 underline"
-                >
-                  Account & Sessions
-                </button>
-                .
-              </p>
+            <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-6 flex items-center justify-between gap-4">
+              <div>
+                <h2 className="text-base font-medium text-white mb-1">
+                  Ready to transfer files
+                </h2>
+                <p className="text-sm text-slate-400">
+                  Upload, search, download, and manage your files directly in S3/MinIO
+                  storage.
+                </p>
+              </div>
+              <button
+                onClick={() => setActiveTab('files')}
+                className="shrink-0 rounded-lg bg-indigo-600 hover:bg-indigo-500 px-4 py-2 text-sm font-medium text-white transition"
+              >
+                Open Files
+              </button>
             </div>
           </div>
         )}
+
+        {activeTab === 'files' && <FilesPanel onStorageChange={refreshStats} />}
 
         {activeTab === 'account' && (
           <div className="space-y-8">
@@ -406,7 +429,7 @@ export function DashboardPage() {
           </div>
         )}
 
-        {activeTab !== 'overview' && activeTab !== 'account' && (
+        {activeTab !== 'overview' && activeTab !== 'account' && activeTab !== 'files' && (
           <div className="rounded-xl border border-dashed border-slate-700 bg-slate-900/30 p-10 text-center">
             <h2 className="text-lg font-medium text-white">
               {navItems.find((i) => i.id === activeTab)?.label}
