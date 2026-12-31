@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Check, Copy, History, Link2, Lock, Power, Trash2 } from "lucide-react";
+import { getShareOrigin } from "../lib/api.js";
 import {
   deleteShareLink,
   fetchShareLinks,
@@ -29,9 +30,10 @@ export function ShareLinksPanel({ onLinksChange }) {
     loadLinks();
   }, []);
 
-  // Copy a share link URL to the clipboard
+  // Copy a share link URL to the clipboard (using LAN IP when on localhost)
   async function handleCopy(link) {
-    const url = `${window.location.origin}/s/${link.token}`;
+    const origin = await getShareOrigin();
+    const url = `${origin}/s/${link.token}`;
     await navigator.clipboard.writeText(url);
     setCopiedId(link.id);
     setTimeout(() => setCopiedId(null), 2000);

@@ -1,3 +1,4 @@
+import os from 'os';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -43,11 +44,24 @@ export function createApp() {
     const redisStatus = getRedis().status;
     const redis = redisStatus === 'ready' ? 'connected' : redisStatus;
 
+    let lanIp = null;
+    const nets = os.networkInterfaces();
+    for (const name of Object.keys(nets)) {
+      for (const net of nets[name] || []) {
+        if (net.family === 'IPv4' && !net.internal) {
+          lanIp = net.address;
+          break;
+        }
+      }
+      if (lanIp) break;
+    }
+
     res.json({
       status: mongo === 'connected' ? 'ok' : 'degraded',
       service: 'transferx-api',
       mongo,
       redis,
+      lanIp,
     });
   });
 

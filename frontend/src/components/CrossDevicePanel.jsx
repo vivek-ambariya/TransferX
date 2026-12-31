@@ -12,6 +12,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
+import { getShareOrigin } from "../lib/api.js";
 import {
   closeTransferSession,
   createTransferSession,
@@ -45,10 +46,12 @@ export function CrossDevicePanel({ onFileReceived, onOpenFiles }) {
   const [receivedFiles, setReceivedFiles] = useState([]);
   const [creating, setCreating] = useState(false);
   const [joinPin, setJoinPin] = useState("");
+  const [shareOrigin, setShareOrigin] = useState(window.location.origin);
   const [error, setError] = useState("");
 
   // Load any currently active transfer session on mount
   async function loadLatest() {
+    getShareOrigin().then(setShareOrigin).catch(() => {});
     try {
       const data = await fetchTransferSessions();
       const open = (data.transfers || []).find(
@@ -127,7 +130,7 @@ export function CrossDevicePanel({ onFileReceived, onOpenFiles }) {
   }
 
   const pairUrl = activeTransfer
-    ? `${window.location.origin}/pair/${activeTransfer.sessionCode}`
+    ? `${shareOrigin}/pair/${activeTransfer.sessionCode}`
     : "";
 
   return (
@@ -215,7 +218,7 @@ export function CrossDevicePanel({ onFileReceived, onOpenFiles }) {
                   {activeTransfer.pin}
                 </p>
                 <p className="cb-faint text-xs">
-                  Scan QR or open <code className="font-mono">/pair</code> and enter PIN.
+                  Scan QR or open <code className="font-mono">{shareOrigin}/pair</code> and enter PIN.
                 </p>
                 {activeTransfer.guestUserAgent && (
                   <p className="cb-badge cb-badge-sea">

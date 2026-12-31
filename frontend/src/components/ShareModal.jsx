@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Check, Copy, Link2, Lock, X } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
+import { getShareOrigin } from "../lib/api.js";
 import { createShareLink } from "../lib/sharesApi.js";
 
 // Modal to configure and generate a public share link + QR code for a file
@@ -11,10 +12,15 @@ export function ShareModal({ file, onClose, onCreated }) {
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState("");
   const [createdLink, setCreatedLink] = useState(null);
+  const [shareOrigin, setShareOrigin] = useState(window.location.origin);
   const [copied, setCopied] = useState(false);
 
+  useEffect(() => {
+    getShareOrigin().then(setShareOrigin).catch(() => {});
+  }, []);
+
   const shareUrl = createdLink
-    ? `${window.location.origin}/s/${createdLink.token}`
+    ? `${shareOrigin}/s/${createdLink.token}`
     : "";
 
   // Create the share link with optional password, expiry, and download limit

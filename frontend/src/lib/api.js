@@ -1,5 +1,26 @@
 let accessToken = null;
 let refreshInFlight = null;
+let cachedLanOrigin = null;
+
+// Resolve a LAN-accessible origin so QR codes and share links work on phones over the same Wi-Fi
+export async function getShareOrigin() {
+  const { protocol, hostname, port, origin } = window.location;
+  if (hostname !== 'localhost' && hostname !== '127.0.0.1') {
+    return origin;
+  }
+  if (cachedLanOrigin) return cachedLanOrigin;
+  try {
+    const res = await fetch('/api/health');
+    const data = await res.json();
+    if (data?.lanIp) {
+      cachedLanOrigin = `${protocol}//${data.lanIp}${port ? `:${port}` : ''}`;
+      return cachedLanOrigin;
+    }
+  } catch {
+    // fallback to current origin
+  }
+  return origin;
+}
 
 // Store the short-lived access token in JS memory
 export function setAccessToken(token) {
