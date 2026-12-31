@@ -7,3 +7,4 @@ build/
 *.log
 coverage/
 tmp/
+PHASE_*_REPORT.md

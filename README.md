@@ -5,10 +5,11 @@
 ## Core Capabilities
 
 - **User Authentication & Sessions** — Registration, login, Bcrypt password hashing, short-lived Access JWTs, rotating HttpOnly Refresh Tokens with reuse detection, profile management, and active session revocation.
-- **Large File Uploads (up to 5 GB)** — Direct browser-to-S3/MinIO multipart uploads (10 MB chunks) with resumability across network interruptions and automatic cleanup of stale upload sessions.
-- **Cross-Device Transfer** — QR code + 6-digit PIN device pairing to transfer files between mobile devices and laptops without logging in on the paired device.
-- **Image & Video Compression** — Asynchronous BullMQ workers powered by **Sharp** (JPG, JPEG, PNG, WebP) and **FFmpeg** (480p, 720p, 1080p, Original) with live progress via Socket.IO.
-- **Public Sharing & Tracking** — Unlisted single- and multi-file share links with optional password protection, expiry dates, max download limits, revocation, QR codes, and download logs.
+- **Resumable Large File Uploads (up to 10 GB/file)** — Direct browser-to-S3/MinIO uploads (single-PUT ≤ 10 MB, 10 MB chunked multipart uploads with 3 concurrent workers > 10 MB), pause/resume, file-fingerprint recovery, and automatic cleanup of expired uploads.
+- **Storage Quota & 24h Auto-Retention** — Configurable per-user storage quota (`50 GB` default) with a live storage bar and automatic 24-hour file cleanup.
+- **Cross-Device Transfer** — QR code + 6-digit PIN device pairing (`/pair`) to send and receive files between phones and laptops without logging in on the paired device.
+- **Image, Video & PDF Compression** — Asynchronous BullMQ workers powered by **Sharp** (JPG, JPEG, PNG, WebP), **FFmpeg** (`480p` / `720p` / `1080p` / `Original` MP4/WebM), and **pdf-lib** (PDFs) with **Fastest Download** vs **Best Quality** presets and live Socket.IO progress.
+- **Public Sharing & Inline Preview** — Unlisted `/s/:token` share links with optional password protection, expiry dates, max download limits, revocation, QR codes, download logs, and in-browser **Preview** before downloading.
 
 ---
 
@@ -16,13 +17,13 @@
 
 | Layer | Technology |
 | --- | --- |
-| **Frontend** | React (Vite), React Router, Tailwind CSS, Lucide Icons |
-| **Backend** | Node.js (ESM), Express.js, Zod, Helmet, Rate Limiting |
+| **Frontend** | React (Vite), React Router, Tailwind CSS, Lucide Icons, QRCode.react, Socket.IO Client |
+| **Backend** | Node.js (ESM), Express.js, Helmet, Rate Limiting |
 | **Database** | MongoDB + Mongoose |
 | **Cache & Queue** | Redis + BullMQ |
-| **Object Storage** | S3-compatible SDK (MinIO for local dev; AWS S3 / Cloudflare R2 for prod) |
-| **Media Processing** | Sharp (images), FFmpeg (videos) |
-| **Realtime** | Socket.IO + Redis Emitter |
+| **Object Storage** | S3-compatible SDK (MinIO for local dev; Backblaze B2 / Cloudflare R2 / AWS S3 for prod) |
+| **Media & Docs** | Sharp (images), FFmpeg (`ffmpeg-static` for videos), `pdf-lib` (PDFs) |
+| **Realtime** | Socket.IO + Redis Pub/Sub |
 
 ---
 
@@ -32,35 +33,37 @@
 TransferX/
 ├── backend/
 │   ├── src/
-│   │   ├── config/         # Environment, MongoDB, Redis config
-│   │   ├── controllers/    # Route handlers
-│   │   ├── middleware/     # Auth, rate limiting, error handling
-│   │   ├── models/         # Mongoose schemas (User, Session, ...)
+│   │   ├── config/         # Environment, MongoDB, Redis, S3/MinIO config
+│   │   ├── controllers/    # Auth, Files, Multipart, Shares, Jobs, Transfers
+│   │   ├── jobs/           # 24h upload & file retention cleanup scheduler
+│   │   ├── middleware/     # JWT auth, rate limiters, error handler
+│   │   ├── models/         # User, Session, File, UploadSession, ShareLink, DownloadLog, ProcessingJob, DeviceTransfer
+│   │   ├── queues/         # BullMQ media-compression queue
+│   │   ├── realtime/       # Socket.IO server & Redis Pub/Sub publisher
 │   │   ├── routes/         # Express API routes
-│   │   ├── utils/          # JWT & error helpers
+│   │   ├── utils/          # JWT & file/quota validation helpers
+│   │   ├── workers/        # BullMQ worker + Sharp, FFmpeg, pdf-lib processors
 │   │   ├── app.js          # Express app factory
-│   │   └── server.js       # HTTP server entrypoint
-│   └── tests/              # Node test runner integration tests
+│   │   └── server.js       # HTTP + Socket.IO server entrypoint
+│   ├── tests/              # Node test runner integration tests (15 tests / 13 suites)
+│   └── Dockerfile
 ├── frontend/
-│   └── src/
-│       ├── components/     # ProtectedRoute & shared UI
-│       ├── context/        # AuthContext
-│       ├── lib/            # API client with auto token refresh
-│       └── pages/          # Login, Register, Dashboard
-├── docker-compose.yml      # MongoDB, Redis, MinIO (+ bucket init)
-├── .env.example
+│   ├── src/
+│   │   ├── components/     # FilesPanel, PreviewModal, ShareModal, ShareLinksPanel, CompressModal, CompressionPanel, CrossDevicePanel
+│   │   ├── context/        # AuthContext
+│   │   ├── lib/            # API, files, multipart, shares, jobs, transfers, socket clients
+│   │   └── pages/          # Login, Register, Dashboard, PublicSharePage, PairDevicePage
+│   ├── nginx.conf
+│   └── Dockerfile
+├── docker-compose.yml      # Local dev (MongoDB, Redis, MinIO)
+├── docker-compose.prod.yml # Full-stack production compose
+├── DEPLOYMENT.md           # Free-tier & self-hosted deployment guide
 └── package.json
 ```
 
 ---
 
 ## Getting Started
-
-### Prerequisites
-
-- Node.js 20+
-- Docker & Docker Compose (for MongoDB, Redis, and MinIO)
-- FFmpeg (for video compression in Phase 5)
 
 ### 1. Environment Setup
 
@@ -81,15 +84,16 @@ npm --prefix frontend install
 npm run infra:up
 ```
 
-This starts MongoDB (`27017`), Redis (`6379`), and MinIO (`9000` API / `9001` Console).
-
 ### 4. Run Development Servers
 
 ```bash
-# Terminal 1 — Express API (http://localhost:5000)
+# Terminal 1 — Express API + Socket.IO (http://localhost:5001)
 npm run dev:backend
 
-# Terminal 2 — React Vite UI (http://localhost:5173)
+# Terminal 2 — BullMQ Compression Worker (Sharp, FFmpeg, pdf-lib)
+npm run dev:worker
+
+# Terminal 3 — React Vite UI (http://localhost:5173)
 npm run dev:frontend
 ```
 
@@ -102,21 +106,23 @@ npm run build:frontend
 
 ---
 
-## Phase 1 API Endpoints
+## API Overview
 
-| Method | Endpoint | Auth | Description |
-| --- | --- | --- | --- |
-| `GET` | `/api/health` | Public | API health check |
-| `POST` | `/api/auth/register` | Public | Register a new user |
-| `POST` | `/api/auth/login` | Public | Sign in and issue tokens |
-| `POST` | `/api/auth/refresh` | Cookie | Rotate refresh token & issue new access token |
-| `POST` | `/api/auth/logout` | Cookie | Revoke current session & clear cookie |
-| `POST` | `/api/auth/logout-all` | Bearer | Revoke all active sessions |
-| `GET` | `/api/auth/me` | Bearer | Get authenticated user profile |
-| `PATCH` | `/api/auth/profile` | Bearer | Update user profile |
-| `PATCH` | `/api/auth/password` | Bearer | Change password & revoke other sessions |
-| `GET` | `/api/auth/sessions` | Bearer | List active sessions |
-| `DELETE` | `/api/auth/sessions/:sessionId` | Bearer | Revoke a specific session |
+| Group | Base Path | Highlights |
+| --- | --- | --- |
+| **Health** | `/api/health` | MongoDB & Redis readiness status |
+| **Auth** | `/api/auth` | Register, login, rotating refresh cookie, logout/logout-all, profile, password, sessions |
+| **Files** | `/api/files` | Presigned upload/confirm, list/search/filter, signed download/preview, delete |
+| **Multipart** | `/api/uploads` | Initiate/resume by fingerprint, sign part URLs, record ETags, complete, abort |
+| **Shares** | `/api/shares` | Create, toggle, revoke, download logs, public `/public/:token` view/unlock/download |
+| **Jobs** | `/api/jobs` | List/get jobs, queue image (`Sharp`), video (`FFmpeg`), and PDF (`pdf-lib`) compression |
+| **Transfers** | `/api/transfers` | Create QR/PIN session, guest `/pair`, scoped guest upload/download |
+
+---
+
+## Deployment
+
+See [DEPLOYMENT.md](DEPLOYMENT.md) for **\$0 free-tier** cloud deployment (MongoDB Atlas M0, Upstash Redis, Backblaze B2 / Cloudflare R2, Render, Vercel/Cloudflare Pages) and full-stack Docker Compose instructions.
 
 ---
 
@@ -127,13 +133,13 @@ npm run build:frontend
 - [x] **Phase 3** — Single-file upload, signed download URLs, file listing, and deletion (with ownership checks)
 - [x] **Phase 4** — React File Dashboard UI (drag-and-drop upload, file list, download, delete, storage usage)
 - [x] **Phase 5** — Multipart upload backend (`UploadSession` model, initiate, sign parts, complete, abort)
-- [x] **Phase 6** — Resumable 5 GB upload UI (10 MB chunks, concurrency, progress, pause/cancel, fingerprint resume)
+- [x] **Phase 6** — Resumable 10 GB upload UI (10 MB chunks, concurrency, progress, pause/cancel, fingerprint resume)
 - [x] **Phase 7** — Incomplete upload cleanup (24h TTL + scheduled job calling `AbortMultipartUpload`)
 - [x] **Phase 8** — Public share links backend (`ShareLink` & `DownloadLog` models, password, expiry, max downloads, revocation)
-- [x] **Phase 9** — Public share UI & multi-file bundles (share modal, QR code, `/s/:token` page, download history)
+- [x] **Phase 9** — Public share UI (share modal, QR code, `/s/:token` page, inline preview, download history)
 - [x] **Phase 10** — Background job queue setup (BullMQ + Redis + `ProcessingJob` model + worker process)
 - [x] **Phase 11** — Image compression worker (Sharp: JPG/JPEG/PNG/WebP, quality/format, overwrite vs keep original)
 - [x] **Phase 12** — Video compression worker (FFmpeg: 480p/720p/1080p/Original, overwrite vs keep original, cleanup)
-- [x] **Phase 13** — Real-time updates (Socket.IO + Redis emitter for live compression & transfer progress)
+- [x] **Phase 13** — Real-time updates (Socket.IO + Redis Pub/Sub for live compression & transfer progress)
 - [x] **Phase 14** — Cross-device transfer (QR code + 6-digit PIN pairing, scoped guest upload/download)
-- [x] **Phase 15** — End-to-end testing, security hardening, production Dockerfiles, and deployment guide
+- [x] **Phase 15** — Security hardening, production Dockerfiles, quota & 24h retention, PDF compression, and deployment guide
