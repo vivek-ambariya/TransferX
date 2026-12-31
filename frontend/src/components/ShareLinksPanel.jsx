@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Check, Copy, History, Link2, Lock, Power, Trash2 } from "lucide-react";
+import { Check, Copy, History, Link2, Lock, Power, QrCode, Trash2, X } from "lucide-react";
+import { QRCodeSVG } from "qrcode.react";
 import { getShareOrigin } from "../lib/api.js";
 import {
   deleteShareLink,
@@ -14,13 +15,19 @@ export function ShareLinksPanel({ onLinksChange }) {
   const [loading, setLoading] = useState(true);
   const [copiedId, setCopiedId] = useState(null);
   const [selectedLogs, setSelectedLogs] = useState(null);
+  const [qrLink, setQrLink] = useState(null);
+  const [shareOrigin, setShareOrigin] = useState(window.location.origin);
 
   // Load the user's share links from the backend
   async function loadLinks() {
     setLoading(true);
     try {
-      const data = await fetchShareLinks();
+      const [data, origin] = await Promise.all([
+        fetchShareLinks(),
+        getShareOrigin(),
+      ]);
       setLinks(data.shareLinks || []);
+      setShareOrigin(origin);
     } finally {
       setLoading(false);
     }
@@ -95,9 +102,14 @@ export function ShareLinksPanel({ onLinksChange }) {
                   className="cb-row flex flex-col justify-between gap-3 rounded-2xl px-2.5 py-3.5 sm:flex-row sm:items-center"
                 >
                   <div className="min-w-0 space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setQrLink(link)}
+                      className="flex flex-wrap items-center gap-2 text-left hover:opacity-80 transition"
+                      title="View QR code & share link"
+                    >
                       <Link2 size={15} className="text-[var(--cb-primary)] shrink-0" />
-                      <span className="truncate text-sm font-semibold">
+                      <span className="truncate text-sm font-semibold underline decoration-[var(--cb-line-2)] underline-offset-4">
                         {fileNames || "Shared file"}
                       </span>
                       {link.hasPassword && (
@@ -112,7 +124,7 @@ export function ShareLinksPanel({ onLinksChange }) {
                       ) : (
                         <span className="cb-badge cb-badge-up">Active</span>
                       )}
-                    </div>
+                    </button>
                     <p className="cb-faint text-xs">
                       /s/{link.token} · {link.downloadCount || 0}
                       {link.maxDownloads ? ` / ${link.maxDownloads}` : ""} downloads
@@ -122,6 +134,14 @@ export function ShareLinksPanel({ onLinksChange }) {
                   </div>
 
                   <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setQrLink(link)}
+                      className="cb-btn cb-btn-ink cb-btn-sm"
+                      title="Show QR code & link"
+                    >
+                      <QrCode size={14} /> QR &amp; Link
+                    </button>
                     <button
                       type="button"
                       onClick={() => handleCopy(link)}
@@ -189,6 +209,64 @@ export function ShareLinksPanel({ onLinksChange }) {
               ))}
             </div>
           )}
+        </div>
+      )}
+      {qrLink && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+          <div className="cb-float w-full max-w-md space-y-4 rounded-3xl p-6">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <QrCode size={18} className="text-[var(--cb-primary)]" />
+                <h3 className="text-[17px] font-semibold">Public Share QR &amp; Link</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setQrLink(null)}
+                className="cb-btn-ghost grid h-8 w-8 place-items-center rounded-full"
+                aria-label="Close"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <p className="cb-faint truncate text-xs">
+              File:{" "}
+              <span className="font-semibold text-[var(--cb-text)]">
+                {(qrLink.files || []).map((f) => f.originalName).join(", ") || "Shared file"}
+              </span>
+            </p>
+
+            <div className="flex justify-center rounded-2xl bg-white p-4 shadow-sm">
+              <QRCodeSVG value={`${shareOrigin}/s/${qrLink.token}`} size={180} />
+            </div>
+
+            <div className="flex gap-2">
+              <input
+                type="text"
+                readOnly
+                value={`${shareOrigin}/s/${qrLink.token}`}
+                className="cb-input flex-1 text-xs"
+              />
+              <button
+                type="button"
+                onClick={() => handleCopy(qrLink)}
+                className="cb-btn cb-btn-ink shrink-0"
+              >
+                {copiedId === qrLink.id ? <Check size={14} /> : <Copy size={14} />}
+                {copiedId === qrLink.id ? "Copied" : "Copy"}
+              </button>
+            </div>
+
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setQrLink(null)}
+                className="cb-btn cb-btn-sm"
+              >
+                Close
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>
