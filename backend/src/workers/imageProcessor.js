@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import path from 'path';
 import sharp from 'sharp';
+import heicConvert from 'heic-convert';
 import { File } from '../models/File.js';
 import { User } from '../models/User.js';
 import {
@@ -41,8 +42,18 @@ export async function compressImageJob(jobDoc, onProgress) {
   const format = resolveOutputFormat(file.mimeType, options.format);
 
   if (onProgress) await onProgress(25);
-  const inputBuffer = await downloadStorageBuffer(file.storageKey);
-  const originalSizeBytes = inputBuffer.length;
+  const rawBuffer = await downloadStorageBuffer(file.storageKey);
+  const originalSizeBytes = rawBuffer.length;
+
+  const isHeic =
+    file.mimeType.toLowerCase().includes('heic') ||
+    file.mimeType.toLowerCase().includes('heif') ||
+    file.originalName.toLowerCase().endsWith('.heic') ||
+    file.originalName.toLowerCase().endsWith('.heif');
+
+  const inputBuffer = isHeic
+    ? Buffer.from(await heicConvert({ buffer: rawBuffer, format: 'PNG' }))
+    : rawBuffer;
 
   if (onProgress) await onProgress(55);
   let pipeline = sharp(inputBuffer).rotate();

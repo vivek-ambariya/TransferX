@@ -8,7 +8,17 @@ const SUPPORTED_IMAGE_MIMES = new Set([
   'image/jpg',
   'image/png',
   'image/webp',
+  'image/heic',
+  'image/heif',
 ]);
+
+// Check if a file is a supported image by MIME type or .heic/.heif extension
+function isSupportedImageFile(file) {
+  const mime = (file.mimeType || '').toLowerCase();
+  if (SUPPORTED_IMAGE_MIMES.has(mime)) return true;
+  const name = (file.originalName || '').toLowerCase();
+  return name.endsWith('.heic') || name.endsWith('.heif');
+}
 
 // Queue one or more image compression jobs into BullMQ/Redis
 export async function compressImages(req, res, next) {
@@ -40,12 +50,10 @@ export async function compressImages(req, res, next) {
       return res.status(404).json({ error: 'One or more selected images were not found' });
     }
 
-    const unsupported = files.find(
-      (f) => !SUPPORTED_IMAGE_MIMES.has(f.mimeType.toLowerCase())
-    );
+    const unsupported = files.find((f) => !isSupportedImageFile(f));
     if (unsupported) {
       return res.status(400).json({
-        error: `Unsupported image type for ${unsupported.originalName}. Use JPG, PNG, or WebP.`,
+        error: `Unsupported image type for ${unsupported.originalName}. Use JPG, PNG, WebP, or HEIC.`,
       });
     }
 

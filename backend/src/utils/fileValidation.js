@@ -43,10 +43,11 @@ export function sanitizeFilename(filename) {
   return cleaned.slice(0, 200);
 }
 
-// Classify a file into a high-level category based on its MIME type
-export function getFileCategory(mimeType = '') {
+// Classify a file into a high-level category based on its MIME type (with extension fallback)
+export function getFileCategory(mimeType = '', filename = '') {
   const mime = mimeType.toLowerCase();
-  if (mime.startsWith('image/')) return 'image';
+  const ext = path.extname(filename).toLowerCase();
+  if (mime.startsWith('image/') || ext === '.heic' || ext === '.heif') return 'image';
   if (mime.startsWith('video/')) return 'video';
   if (mime.startsWith('audio/')) return 'audio';
   if (
@@ -109,7 +110,7 @@ export function validateFileMetadata({ filename, mimeType, sizeBytes }) {
   return {
     valid: true,
     sanitizedName,
-    category: getFileCategory(mimeType),
+    category: getFileCategory(mimeType, sanitizedName),
   };
 }
 
