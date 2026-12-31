@@ -26,7 +26,7 @@ export const env = {
   s3ForcePathStyle: process.env.S3_FORCE_PATH_STYLE !== 'false',
   maxUserStorageBytes:
     Number(process.env.MAX_USER_STORAGE_GB || 50) * 1024 * 1024 * 1024,
-  fileRetentionHours: Number(process.env.FILE_RETENTION_HOURS || 48),
+  fileRetentionHours: Number(process.env.FILE_RETENTION_HOURS || 24),
 };
 
 // Refuse to boot in production with weak or placeholder JWT secrets

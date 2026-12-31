@@ -271,7 +271,7 @@ export function DashboardPage() {
                   );
                 })()}
                 <div className="text-xs text-slate-500 mt-1.5">
-                  Up to 10 GB/file • 48h auto-retention
+                  Up to 10 GB/file • 24h auto-retention
                 </div>
               </div>
 

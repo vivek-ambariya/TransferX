@@ -40,9 +40,9 @@ function formatBytes(bytes = 0) {
   return `${(bytes / Math.pow(1024, i)).toFixed(i === 0 ? 0 : 2)} ${units[i]}`;
 }
 
-// Show remaining hours before a file is auto-deleted by the 48h retention policy
+// Show remaining hours before a file is auto-deleted by the 24h retention policy
 function formatTimeLeft(expiresAt) {
-  if (!expiresAt) return '48h retention';
+  if (!expiresAt) return '24h retention';
   const diffMs = new Date(expiresAt).getTime() - Date.now();
   if (diffMs <= 0) return 'Expiring soon';
   const hours = Math.ceil(diffMs / (60 * 60 * 1000));
