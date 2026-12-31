@@ -95,22 +95,30 @@ export function CompressionPanel({ onJobsCompleted }) {
       ) : (
         <div className="divide-y divide-[var(--cb-line)]">
           {jobs.map((job) => {
-            const origSize = job.originalSize || 0;
-            const compSize = job.compressedSize || job.result?.compressedSize || 0;
+            const origSize =
+              job.result?.originalSizeBytes ?? job.originalSize ?? 0;
+            const compSize =
+              job.result?.compressedSizeBytes ?? job.compressedSize ?? 0;
             const savedPct =
-              origSize > 0 && compSize > 0
+              job.result?.savedPercent ??
+              (origSize > 0 && compSize > 0
                 ? Math.max(0, Math.round(((origSize - compSize) / origSize) * 100))
-                : null;
+                : null);
 
-            const badgeClass =
-              job.status === "completed"
-                ? "cb-badge-up"
-                : job.status === "failed"
-                ? "cb-badge-down"
-                : "cb-badge-warn";
+            const isCompleted = job.status === "completed";
+            const isActive =
+              (job.status === "queued" || job.status === "processing") &&
+              (job.progress ?? 0) < 100;
+            const progressPct = Math.min(100, Math.max(0, job.progress ?? 0));
+
+            const badgeClass = isCompleted
+              ? "cb-badge-up"
+              : job.status === "failed"
+              ? "cb-badge-down"
+              : "cb-badge-warn";
 
             return (
-              <div key={job.id || job._id} className="py-3.5 space-y-2">
+              <div key={job.id || job._id} className="py-3.5 space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
                     <div className="cb-well grid h-9 w-9 shrink-0 place-items-center rounded-xl">
@@ -129,22 +137,35 @@ export function CompressionPanel({ onJobsCompleted }) {
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0">
-                    {savedPct !== null && (
-                      <span className="cb-badge cb-badge-up">-{savedPct}% saved</span>
+                    {isCompleted && savedPct !== null && (
+                      <span className="cb-badge cb-badge-up">
+                        {savedPct}% reduced
+                      </span>
                     )}
                     <span className={`cb-badge capitalize ${badgeClass}`}>
-                      {job.status}
-                      {job.status === "processing" && job.progress ? ` (${job.progress}%)` : ""}
+                      {isCompleted
+                        ? "Completed"
+                        : job.status === "processing"
+                        ? `Compressing ${progressPct}%`
+                        : job.status}
                     </span>
                   </div>
                 </div>
 
-                {(job.status === "queued" || job.status === "processing") && (
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--cb-well)]">
-                    <div
-                      className="h-full rounded-full bg-[var(--cb-primary)] transition-all duration-300"
-                      style={{ width: `${job.progress || 10}%` }}
-                    />
+                {isActive && (
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between text-[11px] font-semibold cb-faint">
+                      <span>
+                        {job.status === "queued" ? "Queued…" : "Compressing…"}
+                      </span>
+                      <span>{progressPct}%</span>
+                    </div>
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--cb-well)]">
+                      <div
+                        className="h-full rounded-full bg-[var(--cb-primary)] transition-all duration-300"
+                        style={{ width: `${Math.max(4, progressPct)}%` }}
+                      />
+                    </div>
                   </div>
                 )}
 

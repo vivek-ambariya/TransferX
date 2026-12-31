@@ -219,8 +219,14 @@ export function DashboardPage() {
     const totalDownloads = shares.reduce((acc, s) => acc + (s.downloadCount || 0), 0);
 
     const completedJobs = jobs.filter((j) => j.status === "completed");
-    const totalOriginal = completedJobs.reduce((acc, j) => acc + (j.originalSize || 0), 0);
-    const totalCompressed = completedJobs.reduce((acc, j) => acc + (j.compressedSize || 0), 0);
+    const totalOriginal = completedJobs.reduce(
+      (acc, j) => acc + (j.result?.originalSizeBytes ?? j.originalSize ?? 0),
+      0
+    );
+    const totalCompressed = completedJobs.reduce(
+      (acc, j) => acc + (j.result?.compressedSizeBytes ?? j.compressedSize ?? 0),
+      0
+    );
     const avgSavings =
       totalOriginal > 0 ? Math.max(0, (totalOriginal - totalCompressed) / totalOriginal) : 0;
 
