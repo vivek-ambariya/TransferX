@@ -35,3 +35,10 @@ export async function disconnectRedis() {
     await redisClient.quit();
   }
 }
+
+// Create a dedicated Redis connection configured for BullMQ queues and workers
+export function createBullRedisConnection() {
+  return new Redis(env.redisUrl, {
+    maxRetriesPerRequest: null,
+  });
+}

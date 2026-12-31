@@ -1,0 +1,79 @@
+import { Worker } from 'bullmq';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { connectDB, disconnectDB } from '../config/db.js';
+import { createBullRedisConnection } from '../config/redis.js';
+import { ProcessingJob } from '../models/ProcessingJob.js';
+import { COMPRESSION_QUEUE_NAME } from '../queues/compressionQueue.js';
+
+// Process a single BullMQ compression job and update ProcessingJob progress/status
+export async function processCompressionJob(bullJob) {
+  const { processingJobId } = bullJob.data;
+  const jobDoc = await ProcessingJob.findById(processingJobId);
+  if (!jobDoc) {
+    return null;
+  }
+
+  jobDoc.status = 'processing';
+  jobDoc.progress = 10;
+  await jobDoc.save();
+
+  try {
+    // Phase 11 (Sharp) and Phase 12 (FFmpeg) will plug their processors in here
+    jobDoc.status = 'completed';
+    jobDoc.progress = 100;
+    await jobDoc.save();
+    return jobDoc;
+  } catch (err) {
+    jobDoc.status = 'failed';
+    jobDoc.errorMessage = err.message;
+    await jobDoc.save();
+    throw err;
+  }
+}
+
+// Start the BullMQ Worker listening on the media-compression queue
+export function startCompressionWorker() {
+  const connection = createBullRedisConnection();
+  const worker = new Worker(COMPRESSION_QUEUE_NAME, processCompressionJob, {
+    connection,
+    concurrency: 2,
+  });
+
+  worker.on('failed', (job, err) => {
+    console.error(`Compression job ${job?.id} failed:`, err.message);
+  });
+
+  const originalClose = worker.close.bind(worker);
+  worker.close = async (...args) => {
+    await originalClose(...args);
+    await connection.quit();
+  };
+
+  return worker;
+}
+
+// Run standalone worker process when executed directly (`node src/workers/compressionWorker.js`)
+const isDirectRun =
+  process.argv[1] &&
+  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+
+if (isDirectRun) {
+  connectDB()
+    .then(() => {
+      const worker = startCompressionWorker();
+      console.log('TransferX compression worker listening for jobs...');
+
+      const shutdown = async () => {
+        await worker.close();
+        await disconnectDB();
+        process.exit(0);
+      };
+      process.on('SIGINT', shutdown);
+      process.on('SIGTERM', shutdown);
+    })
+    .catch((err) => {
+      console.error('Worker startup failed:', err);
+      process.exit(1);
+    });
+}

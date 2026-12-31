@@ -7,6 +7,7 @@
     "infra:up": "docker compose up -d",
     "infra:down": "docker compose down",
     "dev:backend": "npm --prefix backend run dev",
+    "dev:worker": "npm --prefix backend run dev:worker",
     "dev:frontend": "npm --prefix frontend run dev",
     "test:backend": "npm --prefix backend test",
     "build:frontend": "npm --prefix frontend run build"
