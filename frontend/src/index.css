@@ -269,8 +269,12 @@
     outline-offset: 2px;
   }
   .cb ::selection {
-    background: var(--cb-sky);
-    color: #14202a;
+    background: var(--cb-primary);
+    color: var(--cb-on-pill);
+  }
+  .cb select option {
+    background: var(--cb-float);
+    color: var(--cb-text);
   }
   .cb-muted {
     color: var(--cb-muted);
