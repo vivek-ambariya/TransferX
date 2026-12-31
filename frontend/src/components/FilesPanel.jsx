@@ -200,8 +200,8 @@ export function FilesPanel({ onStorageChange }) {
   // Download a file using a pre-signed URL
   async function handleDownload(file) {
     try {
-      const url = await getFileDownloadUrl(file.id || file._id, "download");
-      window.open(url, "_blank", "noopener,noreferrer");
+      const { downloadUrl } = await getFileDownloadUrl(file.id || file._id, "download");
+      window.open(downloadUrl, "_blank", "noopener,noreferrer");
     } catch (err) {
       setError(err.message);
     }
@@ -210,8 +210,8 @@ export function FilesPanel({ onStorageChange }) {
   // Open inline preview modal for supported media/PDF files
   async function handlePreview(file) {
     try {
-      const url = await getFileDownloadUrl(file.id || file._id, "preview");
-      setPreviewState({ file, url });
+      const { downloadUrl } = await getFileDownloadUrl(file.id || file._id, "preview");
+      setPreviewState({ file, url: downloadUrl });
     } catch (err) {
       setError(err.message);
     }
