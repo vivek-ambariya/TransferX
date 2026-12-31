@@ -4,12 +4,14 @@ import {
   HardDriveUpload,
   Link2,
   LogOut,
+  Menu,
   MonitorSmartphone,
   QrCode,
   Settings,
   ShieldCheck,
   Sliders,
   Trash2,
+  X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { apiRequest } from '../lib/api.js';
@@ -31,6 +33,7 @@ function formatBytes(bytes = 0) {
 export function DashboardPage() {
   const { user, setUser, logout, logoutAll } = useAuth();
   const [activeTab, setActiveTab] = useState('overview');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // Account & Sessions state
   const [name, setName] = useState(user?.name || '');
@@ -148,17 +151,37 @@ export function DashboardPage() {
   ];
 
   return (
-    <div className="min-h-screen flex bg-slate-950 text-slate-100">
+    <div className="min-h-screen flex flex-col md:flex-row bg-slate-950 text-slate-100">
+      {/* Mobile Header */}
+      <header className="md:hidden flex items-center justify-between border-b border-slate-800 bg-slate-900/70 px-4 py-3">
+        <div className="flex items-center gap-2.5">
+          <div className="h-8 w-8 rounded-lg bg-indigo-600 flex items-center justify-center">
+            <HardDriveUpload className="h-4 w-4 text-white" />
+          </div>
+          <span className="font-semibold text-white">TransferX</span>
+        </div>
+        <button
+          onClick={() => setMobileMenuOpen((prev) => !prev)}
+          className="p-2 rounded-lg text-slate-300 hover:bg-slate-800"
+        >
+          {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+        </button>
+      </header>
+
       {/* Sidebar */}
-      <aside className="w-64 border-r border-slate-800 bg-slate-900/40 flex flex-col justify-between p-4">
+      <aside
+        className={`${
+          mobileMenuOpen ? 'flex' : 'hidden'
+        } md:flex w-full md:w-64 border-b md:border-b-0 md:border-r border-slate-800 bg-slate-900/40 flex-col justify-between p-4 shrink-0`}
+      >
         <div>
-          <div className="flex items-center gap-3 px-2 py-3 mb-6">
+          <div className="hidden md:flex items-center gap-3 px-2 py-3 mb-6">
             <div className="h-9 w-9 rounded-xl bg-indigo-600 flex items-center justify-center">
               <HardDriveUpload className="h-5 w-5 text-white" />
             </div>
             <div>
               <div className="font-semibold text-white leading-tight">TransferX</div>
-              <div className="text-xs text-slate-400">v1.0 • Phase 4</div>
+              <div className="text-xs text-slate-400">v1.0 • Phase 11</div>
             </div>
           </div>
 
@@ -169,7 +192,10 @@ export function DashboardPage() {
               return (
                 <button
                   key={item.id}
-                  onClick={() => setActiveTab(item.id)}
+                  onClick={() => {
+                    setActiveTab(item.id);
+                    setMobileMenuOpen(false);
+                  }}
                   className={`w-full flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition ${
                     isActive
                       ? 'bg-indigo-600/20 text-indigo-300 border border-indigo-500/30'
@@ -207,7 +233,7 @@ export function DashboardPage() {
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 p-8 max-w-5xl">
+      <main className="flex-1 p-4 sm:p-8 max-w-5xl w-full">
         {activeTab === 'overview' && (
           <div className="space-y-6">
             <div>

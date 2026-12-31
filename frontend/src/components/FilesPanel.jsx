@@ -250,6 +250,16 @@ export function FilesPanel({ onStorageChange }) {
       )}
 
       {/* Drag & Drop Upload Zone */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        multiple
+        className="hidden"
+        onChange={(e) => {
+          handleFilesSelected(e.target.files);
+          e.target.value = '';
+        }}
+      />
       <div
         onDragOver={(e) => {
           e.preventDefault();
@@ -258,22 +268,12 @@ export function FilesPanel({ onStorageChange }) {
         onDragLeave={() => setIsDragging(false)}
         onDrop={handleDrop}
         onClick={() => fileInputRef.current?.click()}
-        className={`cursor-pointer rounded-2xl border-2 border-dashed p-8 text-center transition ${
+        className={`cursor-pointer rounded-2xl border-2 border-dashed p-6 sm:p-8 text-center transition ${
           isDragging
             ? 'border-indigo-400 bg-indigo-500/10'
             : 'border-slate-700 bg-slate-900/40 hover:border-slate-600 hover:bg-slate-900/70'
         }`}
       >
-        <input
-          ref={fileInputRef}
-          type="file"
-          multiple
-          className="hidden"
-          onChange={(e) => {
-            handleFilesSelected(e.target.files);
-            e.target.value = '';
-          }}
-        />
         <UploadCloud className="h-10 w-10 text-indigo-400 mx-auto mb-3" />
         <p className="text-sm font-medium text-white">
           Drag and drop files here, or click to browse
@@ -420,7 +420,7 @@ export function FilesPanel({ onStorageChange }) {
             {files.map((file) => (
               <div
                 key={file.id}
-                className="flex items-center justify-between gap-4 px-4 py-3 hover:bg-slate-800/40 transition"
+                className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 hover:bg-slate-800/40 transition"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="h-9 w-9 rounded-lg bg-slate-800 flex items-center justify-center shrink-0">
@@ -445,14 +445,15 @@ export function FilesPanel({ onStorageChange }) {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-1 shrink-0">
+                <div className="flex items-center flex-wrap gap-1.5 shrink-0">
                   {file.category === 'image' && (
                     <button
                       onClick={() => setCompressFile(file)}
-                      className="p-2 rounded-lg text-slate-400 hover:text-amber-300 hover:bg-slate-800 transition"
+                      className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-amber-300 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/20 transition"
                       title="Compress image"
                     >
-                      <Sliders className="h-4 w-4" />
+                      <Sliders className="h-3.5 w-3.5" />
+                      Compress
                     </button>
                   )}
                   {isPreviewable(file.mimeType) && (

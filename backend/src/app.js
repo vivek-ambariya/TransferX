@@ -15,7 +15,11 @@ import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 export function createApp() {
   const app = express();
 
-  app.use(helmet());
+  app.use(
+    helmet({
+      contentSecurityPolicy: false,
+    })
+  );
   const allowedOrigins = env.clientUrl.split(',').map((u) => u.trim());
   app.use(
     cors({
