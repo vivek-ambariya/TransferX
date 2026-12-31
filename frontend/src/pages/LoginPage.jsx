@@ -1,25 +1,30 @@
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, HardDriveUpload } from 'lucide-react';
-import { useAuth } from '../context/AuthContext.jsx';
+import { useRef, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { ArrowRight, Moon, Sun } from "lucide-react";
+import { useAuth } from "../context/AuthContext.jsx";
+import { useTheme } from "../context/ThemeContext.jsx";
+import { Land, Logo } from "../components/CorbelUI.jsx";
 
 // Render the login page and handle user sign-in
 export function LoginPage() {
   const { login } = useAuth();
+  const { theme, toggleTheme } = useTheme();
+  const themeBtnRef = useRef(null);
   const navigate = useNavigate();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
+
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   // Submit login credentials and redirect to the dashboard on success
   async function handleSubmit(e) {
     e.preventDefault();
-    setError('');
+    setError("");
     setSubmitting(true);
     try {
       await login(email, password);
-      navigate('/dashboard');
+      navigate("/dashboard");
     } catch (err) {
       setError(err.message);
     } finally {
@@ -28,78 +33,79 @@ export function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-950 px-4">
-      <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900/70 p-8 shadow-2xl">
-        <div className="flex items-center gap-3 mb-6">
-          <div className="h-10 w-10 rounded-xl bg-indigo-600 flex items-center justify-center">
-            <HardDriveUpload className="h-5 w-5 text-white" />
+    <div className="relative flex min-h-screen items-center justify-center px-4 py-10">
+      <button
+        ref={themeBtnRef}
+        type="button"
+        onClick={() => toggleTheme(themeBtnRef.current)}
+        className="cb-btn cb-btn-sm fixed right-4 top-4"
+        aria-label="Toggle theme"
+      >
+        {theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
+      </button>
+
+      <Land className="cb-pane w-full max-w-md p-8">
+        <div className="mb-6 flex items-center gap-3">
+          <div className="grid h-11 w-11 place-items-center rounded-2xl bg-[var(--cb-pill)] text-[var(--cb-on-pill)]">
+            <Logo className="h-5 w-5" />
           </div>
           <div>
-            <h1 className="text-xl font-semibold text-white">Sign in to TransferX</h1>
-            <p className="text-xs text-slate-400">
-              Transfer, compress & share files up to 5 GB
+            <h1 className="text-xl font-semibold tracking-tight">Sign in to TransferX</h1>
+            <p className="cb-faint text-xs">
+              Transfer, compress &amp; share files up to 10 GB
             </p>
           </div>
         </div>
 
         {error && (
-          <div className="mb-4 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-300">
+          <div className="mb-4 rounded-2xl border border-[var(--cb-down)] bg-[var(--cb-down-soft)] px-3.5 py-2.5 text-xs font-semibold text-[var(--cb-down)]">
             {error}
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-slate-300 mb-1">
-              Email
-            </label>
+            <label className="cb-muted mb-1.5 block text-xs font-semibold">Email</label>
             <input
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
+              className="cb-input"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-300 mb-1">
-              Password
-            </label>
+            <label className="cb-muted mb-1.5 block text-xs font-semibold">Password</label>
             <input
               type="password"
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
+              className="cb-input"
             />
           </div>
 
           <button
             type="submit"
             disabled={submitting}
-            className="w-full flex items-center justify-center gap-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 px-4 py-2.5 text-sm font-medium text-white transition"
+            className="cb-btn cb-btn-ink w-full"
           >
-            {submitting ? 'Signing in...' : 'Sign in'}
-            <ArrowRight className="h-4 w-4" />
+            {submitting ? "Signing in…" : "Sign in"}
+            <ArrowRight size={16} />
           </button>
         </form>
 
-        <p className="mt-6 text-center text-sm text-slate-400">
-          Don&apos;t have an account?{' '}
-          <Link to="/register" className="text-indigo-400 hover:text-indigo-300 font-medium">
+        <p className="cb-muted mt-6 text-center text-xs">
+          Don&apos;t have an account?{" "}
+          <Link to="/register" className="font-semibold text-[var(--cb-text)] underline underline-offset-4">
             Create one
           </Link>
         </p>
-        <p className="mt-2 text-center text-xs text-slate-500">
-          Sending from another device?{' '}
-          <Link to="/pair" className="text-slate-300 hover:text-white underline">
-            Enter 6-digit Transfer PIN
-          </Link>
-        </p>
-      </div>
+      </Land>
     </div>
   );
 }
+export default LoginPage;

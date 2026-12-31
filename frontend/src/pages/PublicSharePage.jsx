@@ -1,17 +1,19 @@
-import { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
-import { Download, Eye, File as FileIcon, HardDriveUpload, Lock } from 'lucide-react';
+import { useEffect, useRef, useState } from "react";
+import { useParams } from "react-router-dom";
+import { Download, Eye, File as FileIcon, Lock, Moon, Sun } from "lucide-react";
 import {
   fetchPublicShare,
   getPublicFileDownloadUrl,
   unlockPublicShare,
-} from '../lib/sharesApi.js';
-import { isPreviewable, PreviewModal } from '../components/PreviewModal.jsx';
+} from "../lib/sharesApi.js";
+import { useTheme } from "../context/ThemeContext.jsx";
+import { isPreviewable, PreviewModal } from "../components/PreviewModal.jsx";
+import { Land, Logo } from "../components/CorbelUI.jsx";
 
 // Format byte size into a human-readable string
 function formatBytes(bytes = 0) {
-  if (bytes === 0) return '0 B';
-  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+  if (bytes === 0) return "0 B";
+  const units = ["B", "KB", "MB", "GB", "TB"];
   const i = Math.floor(Math.log(bytes) / Math.log(1024));
   return `${(bytes / Math.pow(1024, i)).toFixed(i === 0 ? 0 : 2)} ${units[i]}`;
 }
@@ -19,17 +21,20 @@ function formatBytes(bytes = 0) {
 // Public page (/s/:token) where anyone with a share link can unlock and download files
 export function PublicSharePage() {
   const { token } = useParams();
+  const { theme, toggleTheme } = useTheme();
+  const themeBtnRef = useRef(null);
+
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [password, setPassword] = useState('');
+  const [error, setError] = useState("");
+  const [password, setPassword] = useState("");
   const [unlocking, setUnlocking] = useState(false);
   const [previewState, setPreviewState] = useState(null);
 
   // Load public share metadata or password prompt
   async function loadShare() {
     setLoading(true);
-    setError('');
+    setError("");
     try {
       const res = await fetchPublicShare(token);
       setData(res);
@@ -47,7 +52,7 @@ export function PublicSharePage() {
   // Verify the password and reload the unlocked file list
   async function handleUnlock(e) {
     e.preventDefault();
-    setError('');
+    setError("");
     setUnlocking(true);
     try {
       await unlockPublicShare(token, password);
@@ -61,9 +66,9 @@ export function PublicSharePage() {
 
   // Request a signed inline preview URL and open the preview modal
   async function handlePreview(file) {
-    setError('');
+    setError("");
     try {
-      const res = await getPublicFileDownloadUrl(token, file.id, 'preview');
+      const res = await getPublicFileDownloadUrl(token, file.id || file._id, "preview");
       setPreviewState({ file, url: res.downloadUrl });
       await loadShare();
     } catch (err) {
@@ -73,7 +78,7 @@ export function PublicSharePage() {
 
   // Request a signed download URL and start the file download (mobile-safe)
   async function handleDownload(fileId) {
-    setError('');
+    setError("");
     try {
       const res = await getPublicFileDownloadUrl(token, fileId);
       window.location.assign(res.downloadUrl);
@@ -84,108 +89,110 @@ export function PublicSharePage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-950 px-4 py-10">
-      <div className="w-full max-w-lg rounded-2xl border border-slate-800 bg-slate-900/70 p-8 shadow-2xl space-y-6">
+    <div className="relative flex min-h-screen items-center justify-center px-4 py-10">
+      <button
+        ref={themeBtnRef}
+        type="button"
+        onClick={() => toggleTheme(themeBtnRef.current)}
+        className="cb-btn cb-btn-sm fixed right-4 top-4"
+        aria-label="Toggle theme"
+      >
+        {theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
+      </button>
+
+      <Land className="cb-pane w-full max-w-lg space-y-6 p-8">
         <div className="flex items-center gap-3">
-          <div className="h-10 w-10 rounded-xl bg-indigo-600 flex items-center justify-center">
-            <HardDriveUpload className="h-5 w-5 text-white" />
+          <div className="grid h-11 w-11 place-items-center rounded-2xl bg-[var(--cb-pill)] text-[var(--cb-on-pill)]">
+            <Logo className="h-5 w-5" />
           </div>
           <div>
-            <h1 className="text-lg font-semibold text-white">TransferX Shared Files</h1>
-            <p className="text-xs text-slate-400">Secure public link</p>
+            <h1 className="text-xl font-semibold tracking-tight">TransferX Shared File</h1>
+            <p className="cb-faint text-xs">Secure public file transfer</p>
           </div>
         </div>
 
         {error && (
-          <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-sm text-rose-300">
+          <div className="rounded-2xl border border-[var(--cb-down)] bg-[var(--cb-down-soft)] px-3.5 py-2.5 text-xs font-semibold text-[var(--cb-down)]">
             {error}
           </div>
         )}
 
         {loading ? (
-          <div className="text-sm text-slate-400 py-6 text-center">
-            Loading shared files...
-          </div>
+          <p className="cb-faint py-6 text-center text-sm">Loading shared link…</p>
         ) : data?.requiresPassword ? (
           <form onSubmit={handleUnlock} className="space-y-4">
-            <div className="flex items-center gap-2 text-sm text-slate-300">
-              <Lock className="h-4 w-4 text-amber-400" />
-              <span>This link is password-protected ({data.fileCount} file(s))</span>
+            <div className="cb-well flex items-center gap-2.5 rounded-2xl p-3.5 text-xs font-semibold">
+              <Lock size={15} className="text-[var(--cb-warn)]" />
+              This link is password protected.
             </div>
             <input
               type="password"
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Enter share password"
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
+              placeholder="Enter link password"
+              className="cb-input"
             />
             <button
               type="submit"
               disabled={unlocking}
-              className="w-full rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 px-4 py-2.5 text-sm font-medium text-white transition"
+              className="cb-btn cb-btn-ink w-full"
             >
-              {unlocking ? 'Unlocking...' : 'Unlock Files'}
+              {unlocking ? "Unlocking…" : "Unlock Files"}
             </button>
           </form>
         ) : data?.files ? (
           <div className="space-y-3">
-            {data.files.map((file) => (
-              <div
-                key={file.id}
-                className="flex items-center justify-between gap-4 rounded-xl border border-slate-800 bg-slate-950/60 px-4 py-3"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <FileIcon className="h-5 w-5 text-indigo-400 shrink-0" />
-                  <div className="min-w-0">
-                    <div className="text-sm font-medium text-white truncate">
-                      {file.originalName}
+            {data.files.map((file) => {
+              const fid = file.id || file._id;
+              return (
+                <div
+                  key={fid}
+                  className="cb-well flex flex-col gap-3 rounded-2xl p-4 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[var(--cb-glass-2)]">
+                      <FileIcon size={16} />
                     </div>
-                    <div className="text-xs text-slate-400">
-                      {formatBytes(file.sizeBytes)}
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold">{file.originalName}</p>
+                      <p className="cb-faint text-xs">{formatBytes(file.size)}</p>
                     </div>
                   </div>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  {isPreviewable(file.mimeType) && (
+                  <div className="flex shrink-0 items-center gap-2">
+                    {isPreviewable(file.mimeType) && (
+                      <button
+                        type="button"
+                        onClick={() => handlePreview(file)}
+                        className="cb-btn cb-btn-sm"
+                      >
+                        <Eye size={14} /> Preview
+                      </button>
+                    )}
                     <button
-                      onClick={() => handlePreview(file)}
-                      className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 px-3 py-1.5 text-xs font-medium text-white transition"
+                      type="button"
+                      onClick={() => handleDownload(fid)}
+                      className="cb-btn cb-btn-ink cb-btn-sm"
                     >
-                      <Eye className="h-3.5 w-3.5" />
-                      Preview
+                      <Download size={14} /> Download
                     </button>
-                  )}
-                  <button
-                    onClick={() => handleDownload(file.id)}
-                    className="flex items-center gap-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 px-3 py-1.5 text-xs font-medium text-white transition"
-                  >
-                    <Download className="h-3.5 w-3.5" />
-                    Download
-                  </button>
+                  </div>
                 </div>
-              </div>
-            ))}
-
-            <div className="text-xs text-slate-500 pt-2">
-              Downloads: {data.downloadCount}
-              {data.maxDownloads ? ` / ${data.maxDownloads}` : ''}
-              {data.expiresAt
-                ? ` • Expires ${new Date(data.expiresAt).toLocaleString()}`
-                : ''}
-            </div>
+              );
+            })}
           </div>
         ) : null}
-      </div>
+      </Land>
 
       {previewState && (
         <PreviewModal
           file={previewState.file}
           previewUrl={previewState.url}
           onClose={() => setPreviewState(null)}
-          onDownload={() => handleDownload(previewState.file.id)}
+          onDownload={() => handleDownload(previewState.file.id || previewState.file._id)}
         />
       )}
     </div>
   );
 }
+export default PublicSharePage;

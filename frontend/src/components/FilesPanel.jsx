@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from "react";
 import {
   Download,
   Eye,
@@ -16,47 +16,40 @@ import {
   Trash2,
   UploadCloud,
   X,
-} from 'lucide-react';
-import {
-  deleteUserFile,
-  fetchFiles,
-  getFileDownloadUrl,
-} from '../lib/filesApi.js';
-import {
-  cancelMultipartUpload,
-  uploadFileSmart,
-} from '../lib/multipartUpload.js';
-import { ShareModal } from './ShareModal.jsx';
-import { CompressModal } from './CompressModal.jsx';
-import { isPreviewable, PreviewModal } from './PreviewModal.jsx';
+} from "lucide-react";
+import { deleteUserFile, fetchFiles, getFileDownloadUrl } from "../lib/filesApi.js";
+import { cancelMultipartUpload, uploadFileSmart } from "../lib/multipartUpload.js";
+import { ShareModal } from "./ShareModal.jsx";
+import { CompressModal } from "./CompressModal.jsx";
+import { isPreviewable, PreviewModal } from "./PreviewModal.jsx";
 
-const CATEGORIES = ['all', 'image', 'video', 'audio', 'document', 'archive', 'other'];
+const CATEGORIES = ["all", "image", "video", "audio", "document", "archive", "other"];
 
 // Format bytes into a readable size string
 function formatBytes(bytes = 0) {
-  if (bytes === 0) return '0 B';
-  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+  if (bytes === 0) return "0 B";
+  const units = ["B", "KB", "MB", "GB", "TB"];
   const i = Math.floor(Math.log(bytes) / Math.log(1024));
   return `${(bytes / Math.pow(1024, i)).toFixed(i === 0 ? 0 : 2)} ${units[i]}`;
 }
 
 // Show remaining hours before a file is auto-deleted by the 24h retention policy
 function formatTimeLeft(expiresAt) {
-  if (!expiresAt) return '24h retention';
+  if (!expiresAt) return "24h retention";
   const diffMs = new Date(expiresAt).getTime() - Date.now();
-  if (diffMs <= 0) return 'Expiring soon';
+  if (diffMs <= 0) return "Expiring soon";
   const hours = Math.ceil(diffMs / (60 * 60 * 1000));
   return `${hours}h left`;
 }
 
 // Pick an icon component matching the file's category
 function CategoryIcon({ category }) {
-  if (category === 'image') return <ImageIcon className="h-4 w-4 text-sky-400" />;
-  if (category === 'video') return <Film className="h-4 w-4 text-purple-400" />;
-  if (category === 'audio') return <FileAudio className="h-4 w-4 text-emerald-400" />;
-  if (category === 'document') return <FileText className="h-4 w-4 text-amber-400" />;
-  if (category === 'archive') return <FileArchive className="h-4 w-4 text-orange-400" />;
-  return <FileIcon className="h-4 w-4 text-slate-400" />;
+  if (category === "image") return <ImageIcon size={16} className="text-[var(--cb-primary)]" />;
+  if (category === "video") return <Film size={16} className="text-[var(--cb-sea)]" />;
+  if (category === "audio") return <FileAudio size={16} className="text-[var(--cb-up)]" />;
+  if (category === "document") return <FileText size={16} className="text-[var(--cb-warn)]" />;
+  if (category === "archive") return <FileArchive size={16} className="text-[var(--cb-down)]" />;
+  return <FileIcon size={16} className="cb-faint" />;
 }
 
 // Drag-and-drop file upload zone, active upload progress list, and file manager table
@@ -64,9 +57,9 @@ export function FilesPanel({ onStorageChange }) {
   const fileInputRef = useRef(null);
   const [files, setFiles] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [category, setCategory] = useState('all');
-  const [search, setSearch] = useState('');
+  const [error, setError] = useState("");
+  const [category, setCategory] = useState("all");
+  const [search, setSearch] = useState("");
   const [isDragging, setIsDragging] = useState(false);
   const [uploads, setUploads] = useState([]);
   const [shareFile, setShareFile] = useState(null);
@@ -77,7 +70,7 @@ export function FilesPanel({ onStorageChange }) {
   // Load the user's files whenever filters change
   async function loadFiles() {
     setLoading(true);
-    setError('');
+    setError("");
     try {
       const data = await fetchFiles({ category, search });
       setFiles(data.files || []);
@@ -124,24 +117,24 @@ export function FilesPanel({ onStorageChange }) {
 
       setUploads((prev) =>
         prev.map((u) =>
-          u.id === uploadId ? { ...u, progress: 100, status: 'done' } : u
+          u.id === uploadId ? { ...u, progress: 100, status: "done" } : u
         )
       );
       await loadFiles();
       if (onStorageChange) onStorageChange();
     } catch (err) {
-      if (err.name === 'AbortError') {
+      if (err.name === "AbortError") {
         setUploads((prev) =>
           prev.map((u) =>
-            u.id === uploadId && u.status !== 'cancelled'
-              ? { ...u, status: 'paused' }
+            u.id === uploadId && u.status !== "cancelled"
+              ? { ...u, status: "paused" }
               : u
           )
         );
       } else {
         setUploads((prev) =>
           prev.map((u) =>
-            u.id === uploadId ? { ...u, status: 'error', error: err.message } : u
+            u.id === uploadId ? { ...u, status: "error", error: err.message } : u
           )
         );
       }
@@ -155,7 +148,7 @@ export function FilesPanel({ onStorageChange }) {
     const selected = Array.from(fileList || []);
     if (selected.length === 0) return;
 
-    setError('');
+    setError("");
     for (const file of selected) {
       const uploadId = `${file.name}-${Date.now()}-${Math.random()}`;
       setUploads((prev) => [
@@ -165,7 +158,7 @@ export function FilesPanel({ onStorageChange }) {
           name: file.name,
           size: file.size,
           progress: 0,
-          status: 'uploading',
+          status: "uploading",
           sessionId: null,
           resumed: false,
         },
@@ -184,7 +177,7 @@ export function FilesPanel({ onStorageChange }) {
   // Resume a paused upload from where it left off
   function handleResumeUpload(upload) {
     setUploads((prev) =>
-      prev.map((u) => (u.id === upload.id ? { ...u, status: 'uploading' } : u))
+      prev.map((u) => (u.id === upload.id ? { ...u, status: "uploading" } : u))
     );
     startUploadItem(upload.id, upload.file);
   }
@@ -192,311 +185,312 @@ export function FilesPanel({ onStorageChange }) {
   // Cancel an upload and clean up incomplete parts on S3/MinIO
   async function handleCancelUpload(upload) {
     setUploads((prev) =>
-      prev.map((u) => (u.id === upload.id ? { ...u, status: 'cancelled' } : u))
+      prev.map((u) => (u.id === upload.id ? { ...u, status: "cancelled" } : u))
     );
     controllersRef.current.get(upload.id)?.abort();
     if (upload.sessionId) {
       try {
         await cancelMultipartUpload(upload.sessionId);
       } catch {
-        // ignore if already cleaned up
+        // ignore cleanup errors
       }
     }
-    setUploads((prev) => prev.filter((u) => u.id !== upload.id));
   }
 
-  // Handle drag-and-drop file drop event
-  function handleDrop(e) {
-    e.preventDefault();
-    setIsDragging(false);
-    handleFilesSelected(e.dataTransfer.files);
-  }
-
-  // Fetch a signed inline preview URL and open the preview modal
-  async function handlePreview(file) {
-    try {
-      const data = await getFileDownloadUrl(file.id, 'preview');
-      setPreviewState({ file, url: data.downloadUrl });
-    } catch (err) {
-      setError(err.message);
-    }
-  }
-
-  // Fetch a signed download URL and trigger browser download
+  // Download a file using a pre-signed URL
   async function handleDownload(file) {
     try {
-      const data = await getFileDownloadUrl(file.id);
-      window.open(data.downloadUrl, '_blank', 'noopener,noreferrer');
+      const url = await getFileDownloadUrl(file.id || file._id, "download");
+      window.open(url, "_blank", "noopener,noreferrer");
     } catch (err) {
       setError(err.message);
     }
   }
 
-  // Delete a file and refresh list + storage total
-  async function handleDelete(file) {
+  // Open inline preview modal for supported media/PDF files
+  async function handlePreview(file) {
     try {
-      await deleteUserFile(file.id);
-      setFiles((prev) => prev.filter((f) => f.id !== file.id));
+      const url = await getFileDownloadUrl(file.id || file._id, "preview");
+      setPreviewState({ file, url });
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  // Delete a file from S3/MinIO and MongoDB
+  async function handleDelete(file) {
+    const id = file.id || file._id;
+    try {
+      await deleteUserFile(id);
+      setFiles((prev) => prev.filter((f) => (f.id || f._id) !== id));
       if (onStorageChange) onStorageChange();
     } catch (err) {
       setError(err.message);
     }
   }
 
+  // Check if a file can be compressed (Image, Video, or PDF)
+  function canCompress(file) {
+    const mime = (file.mimeType || "").toLowerCase();
+    const name = (file.originalName || "").toLowerCase();
+    return (
+      file.category === "image" ||
+      file.category === "video" ||
+      mime.includes("pdf") ||
+      name.endsWith(".pdf")
+    );
+  }
+
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-white">Files & Uploads</h1>
-        <p className="text-sm text-slate-400 mt-1">
-          Upload files directly to S3/MinIO storage, search, download, or delete.
-        </p>
-      </div>
-
-      {error && (
-        <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-sm text-rose-300">
-          {error}
-        </div>
-      )}
-
-      {/* Drag & Drop Upload Zone */}
-      <input
-        ref={fileInputRef}
-        type="file"
-        multiple
-        className="hidden"
-        onChange={(e) => {
-          handleFilesSelected(e.target.files);
-          e.target.value = '';
-        }}
-      />
+    <div className="space-y-4">
+      {/* Drag-and-Drop Upload Zone */}
       <div
         onDragOver={(e) => {
           e.preventDefault();
           setIsDragging(true);
         }}
         onDragLeave={() => setIsDragging(false)}
-        onDrop={handleDrop}
+        onDrop={(e) => {
+          e.preventDefault();
+          setIsDragging(false);
+          handleFilesSelected(e.dataTransfer.files);
+        }}
         onClick={() => fileInputRef.current?.click()}
-        className={`cursor-pointer rounded-2xl border-2 border-dashed p-6 sm:p-8 text-center transition ${
+        className={`cb-pane cursor-pointer border-2 border-dashed p-8 text-center transition ${
           isDragging
-            ? 'border-indigo-400 bg-indigo-500/10'
-            : 'border-slate-700 bg-slate-900/40 hover:border-slate-600 hover:bg-slate-900/70'
+            ? "border-[var(--cb-primary)] bg-[var(--cb-primary-soft)]"
+            : "border-[var(--cb-line-2)] hover:border-[var(--cb-text)]"
         }`}
       >
-        <UploadCloud className="h-10 w-10 text-indigo-400 mx-auto mb-3" />
-        <p className="text-sm font-medium text-white">
+        <input
+          ref={fileInputRef}
+          type="file"
+          multiple
+          className="hidden"
+          onChange={(e) => {
+            handleFilesSelected(e.target.files);
+            e.target.value = "";
+          }}
+        />
+        <div className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-2xl bg-[var(--cb-pill)] text-[var(--cb-on-pill)]">
+          <UploadCloud size={22} />
+        </div>
+        <p className="text-sm font-semibold">
           Drag and drop files here, or click to browse
         </p>
-        <p className="text-xs text-slate-400 mt-1">
-          Images, videos, audio, documents & archives supported (up to 10 GB per file)
+        <p className="cb-faint mt-1 text-xs">
+          Images, HEIC, videos, PDFs, audio &amp; archives up to 10 GB per file · 24h auto-cleanup
         </p>
       </div>
 
-      {/* Active / Recent Upload Progress */}
+      {/* Active / Recent Uploads */}
       {uploads.length > 0 && (
-        <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 space-y-3">
+        <div className="cb-pane space-y-3 p-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-medium text-white">Uploads</h2>
+            <h2 className="text-xs font-semibold uppercase tracking-wider cb-muted">
+              Uploads ({uploads.length})
+            </h2>
             <button
-              onClick={() => setUploads((prev) => prev.filter((u) => u.status === 'uploading'))}
-              className="text-xs text-slate-400 hover:text-slate-200"
+              type="button"
+              onClick={() =>
+                setUploads((prev) =>
+                  prev.filter((u) => u.status === "uploading" || u.status === "paused")
+                )
+              }
+              className="cb-btn-ghost rounded-full px-2.5 py-1 text-xs font-semibold"
             >
               Clear finished
             </button>
           </div>
-          {uploads.map((u) => (
-            <div key={u.id} className="space-y-1.5">
-              <div className="flex items-center justify-between gap-2 text-xs">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className="text-slate-200 truncate max-w-xs">{u.name}</span>
-                  {u.resumed && u.status === 'uploading' && (
-                    <span className="text-[10px] rounded-full bg-indigo-500/20 text-indigo-300 px-2 py-0.5 shrink-0">
-                      Resumed ({u.partsDone}/{u.totalParts} parts)
+          <div className="space-y-2.5">
+            {uploads.map((u) => (
+              <div key={u.id} className="cb-well rounded-2xl p-3">
+                <div className="flex items-center justify-between gap-2 text-xs font-semibold">
+                  <span className="truncate">{u.name}</span>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="cb-faint">
+                      {u.status === "done"
+                        ? "Uploaded"
+                        : u.status === "paused"
+                        ? `Paused (${u.progress}%)`
+                        : u.status === "cancelled"
+                        ? "Cancelled"
+                        : u.status === "error"
+                        ? u.error
+                        : `${u.progress}%`}
                     </span>
-                  )}
+                    {u.status === "uploading" && u.sessionId && (
+                      <button
+                        type="button"
+                        onClick={() => handlePauseUpload(u)}
+                        className="cb-btn cb-btn-sm h-7 px-2"
+                        title="Pause upload"
+                      >
+                        <Pause size={12} />
+                      </button>
+                    )}
+                    {u.status === "paused" && (
+                      <button
+                        type="button"
+                        onClick={() => handleResumeUpload(u)}
+                        className="cb-btn cb-btn-sm h-7 px-2"
+                        title="Resume upload"
+                      >
+                        <Play size={12} />
+                      </button>
+                    )}
+                    {(u.status === "uploading" || u.status === "paused") && (
+                      <button
+                        type="button"
+                        onClick={() => handleCancelUpload(u)}
+                        className="cb-btn cb-btn-sm h-7 px-2 text-[var(--cb-down)]"
+                        title="Cancel upload"
+                      >
+                        <X size={12} />
+                      </button>
+                    )}
+                  </div>
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <span
-                    className={
-                      u.status === 'error'
-                        ? 'text-rose-400'
-                        : u.status === 'done'
-                          ? 'text-emerald-400'
-                          : u.status === 'paused'
-                            ? 'text-amber-300'
-                            : 'text-indigo-300'
-                    }
-                  >
-                    {u.status === 'error'
-                      ? u.error
-                      : u.status === 'done'
-                        ? 'Uploaded'
-                        : u.status === 'paused'
-                          ? `Paused (${u.progress}%)`
-                          : `${u.progress}%`}
-                  </span>
-
-                  {u.sessionId && u.status === 'uploading' && (
-                    <button
-                      onClick={() => handlePauseUpload(u)}
-                      className="p-1 rounded text-slate-400 hover:text-amber-300 hover:bg-slate-800"
-                      title="Pause upload"
-                    >
-                      <Pause className="h-3.5 w-3.5" />
-                    </button>
-                  )}
-
-                  {u.status === 'paused' && (
-                    <button
-                      onClick={() => handleResumeUpload(u)}
-                      className="p-1 rounded text-slate-400 hover:text-emerald-300 hover:bg-slate-800"
-                      title="Resume upload"
-                    >
-                      <Play className="h-3.5 w-3.5" />
-                    </button>
-                  )}
-
-                  {(u.status === 'uploading' || u.status === 'paused') && (
-                    <button
-                      onClick={() => handleCancelUpload(u)}
-                      className="p-1 rounded text-slate-400 hover:text-rose-400 hover:bg-slate-800"
-                      title="Cancel upload"
-                    >
-                      <X className="h-3.5 w-3.5" />
-                    </button>
-                  )}
+                <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[var(--cb-line)]">
+                  <div
+                    className="h-full rounded-full transition-all duration-300"
+                    style={{
+                      width: `${u.progress}%`,
+                      background:
+                        u.status === "error" || u.status === "cancelled"
+                          ? "var(--cb-down)"
+                          : u.status === "done"
+                          ? "var(--cb-up)"
+                          : "var(--cb-primary)",
+                    }}
+                  />
                 </div>
               </div>
-              <div className="h-1.5 w-full rounded-full bg-slate-800 overflow-hidden">
-                <div
-                  className={`h-full transition-all ${
-                    u.status === 'error'
-                      ? 'bg-rose-500'
-                      : u.status === 'done'
-                        ? 'bg-emerald-500'
-                        : u.status === 'paused'
-                          ? 'bg-amber-400'
-                          : 'bg-indigo-500'
-                  }`}
-                  style={{ width: `${u.progress}%` }}
-                />
-              </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
       )}
 
-      {/* Search & Category Filters */}
-      <div className="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
-        <div className="relative flex-1 max-w-sm">
-          <Search className="h-4 w-4 text-slate-500 absolute left-3 top-2.5" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search files..."
-            className="w-full rounded-lg border border-slate-700 bg-slate-900 pl-9 pr-3 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
-          />
+      {error && (
+        <div className="cb-pane border border-[var(--cb-down)] bg-[var(--cb-down-soft)] px-4 py-3 text-xs font-semibold text-[var(--cb-down)]">
+          {error}
+        </div>
+      )}
+
+      {/* Filter & Search Toolbar */}
+      <div className="cb-pane p-4 space-y-4">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="relative flex-1 max-w-md">
+            <Search size={15} className="cb-faint pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search files by name…"
+              className="cb-input pl-10"
+            />
+          </div>
+
+          <div className="cb-noscroll flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0">
+            {CATEGORIES.map((cat) => {
+              const active = category === cat;
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setCategory(cat)}
+                  className={`rounded-full px-3.5 py-1.5 text-xs font-semibold capitalize transition ${
+                    active
+                      ? "bg-[var(--cb-pill)] text-[var(--cb-on-pill)]"
+                      : "cb-well cb-muted hover:text-[var(--cb-text)]"
+                  }`}
+                >
+                  {cat}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        <div className="flex flex-wrap gap-1.5">
-          {CATEGORIES.map((cat) => (
-            <button
-              key={cat}
-              onClick={() => setCategory(cat)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-medium capitalize transition ${
-                category === cat
-                  ? 'bg-indigo-600 text-white'
-                  : 'bg-slate-900 text-slate-400 hover:text-white border border-slate-800'
-              }`}
-            >
-              {cat}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Files Table */}
-      <div className="rounded-xl border border-slate-800 bg-slate-900/60 overflow-hidden">
+        {/* File List */}
         {loading ? (
-          <div className="p-8 text-center text-sm text-slate-400">Loading files...</div>
+          <div className="py-10 text-center text-sm cb-faint">Loading files…</div>
         ) : files.length === 0 ? (
-          <div className="p-8 text-center text-sm text-slate-400">
-            No files found. Drag and drop a file above to get started.
+          <div className="cb-well rounded-2xl py-10 text-center text-sm cb-muted">
+            No files match this filter yet.
           </div>
         ) : (
-          <div className="divide-y divide-slate-800">
+          <div className="divide-y divide-[var(--cb-line)]">
             {files.map((file) => (
               <div
-                key={file.id}
-                className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 hover:bg-slate-800/40 transition"
+                key={file._id}
+                className="cb-row flex flex-col gap-3 rounded-2xl px-3 py-3 sm:flex-row sm:items-center sm:justify-between"
               >
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="h-9 w-9 rounded-lg bg-slate-800 flex items-center justify-center shrink-0">
+                <div className="flex min-w-0 items-center gap-3">
+                  <div className="cb-well grid h-10 w-10 shrink-0 place-items-center rounded-xl">
                     <CategoryIcon category={file.category} />
                   </div>
                   <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-medium text-white truncate">
-                        {file.originalName}
-                      </span>
-                      {file.compressed?.isCompressed && (
-                        <span className="text-[10px] rounded-full bg-emerald-500/20 text-emerald-300 px-2 py-0.5 shrink-0">
-                          Compressed
-                        </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="truncate text-sm font-semibold">{file.originalName}</p>
+                      {file.isCompressed && (
+                        <span className="cb-badge cb-badge-up">Compressed</span>
                       )}
                     </div>
-                    <div className="text-xs text-slate-400">
-                      {formatBytes(file.sizeBytes)} •{' '}
-                      <span className="capitalize">{file.category}</span> •{' '}
-                      {new Date(file.createdAt).toLocaleDateString()} •{' '}
-                      <span className="text-slate-500">{formatTimeLeft(file.expiresAt)}</span>
-                    </div>
+                    <p className="cb-faint text-xs">
+                      {formatBytes(file.size)} · {file.category} ·{" "}
+                      {formatTimeLeft(file.expiresAt)}
+                    </p>
                   </div>
                 </div>
 
-                <div className="flex items-center flex-wrap gap-1.5 shrink-0">
-                  {(file.category === 'image' ||
-                    file.category === 'video' ||
-                    file.mimeType === 'application/pdf') && (
+                <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                  {isPreviewable(file) && (
                     <button
-                      onClick={() => setCompressFile(file)}
-                      className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-amber-300 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/20 transition"
-                      title={`Compress ${file.mimeType === 'application/pdf' ? 'PDF' : file.category}`}
-                    >
-                      <Sliders className="h-3.5 w-3.5" />
-                      Compress
-                    </button>
-                  )}
-                  {isPreviewable(file.mimeType) && (
-                    <button
+                      type="button"
                       onClick={() => handlePreview(file)}
-                      className="p-2 rounded-lg text-slate-400 hover:text-sky-400 hover:bg-slate-800 transition"
+                      className="cb-btn cb-btn-sm"
                       title="Preview"
                     >
-                      <Eye className="h-4 w-4" />
+                      <Eye size={14} />
+                      <span className="hidden md:inline">Preview</span>
+                    </button>
+                  )}
+                  {canCompress(file) && (
+                    <button
+                      type="button"
+                      onClick={() => setCompressFile(file)}
+                      className="cb-btn cb-btn-sm"
+                      title="Compress"
+                    >
+                      <Sliders size={14} />
+                      <span className="hidden md:inline">Compress</span>
                     </button>
                   )}
                   <button
+                    type="button"
                     onClick={() => setShareFile(file)}
-                    className="p-2 rounded-lg text-slate-400 hover:text-emerald-400 hover:bg-slate-800 transition"
-                    title="Share online"
+                    className="cb-btn cb-btn-sm"
+                    title="Share link"
                   >
-                    <Share2 className="h-4 w-4" />
+                    <Share2 size={14} />
+                    <span className="hidden md:inline">Share</span>
                   </button>
                   <button
+                    type="button"
                     onClick={() => handleDownload(file)}
-                    className="p-2 rounded-lg text-slate-400 hover:text-indigo-400 hover:bg-slate-800 transition"
+                    className="cb-btn cb-btn-ink cb-btn-sm"
                     title="Download"
                   >
-                    <Download className="h-4 w-4" />
+                    <Download size={14} />
                   </button>
                   <button
+                    type="button"
                     onClick={() => handleDelete(file)}
-                    className="p-2 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-800 transition"
-                    title="Delete"
+                    className="cb-btn cb-btn-sm text-[var(--cb-down)]"
+                    title="Delete file"
                   >
-                    <Trash2 className="h-4 w-4" />
+                    <Trash2 size={14} />
                   </button>
                 </div>
               </div>
@@ -536,3 +530,4 @@ export function FilesPanel({ onStorageChange }) {
     </div>
   );
 }
+export default FilesPanel;

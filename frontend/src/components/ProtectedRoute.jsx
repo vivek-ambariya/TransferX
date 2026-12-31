@@ -1,5 +1,5 @@
-import { Navigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext.jsx';
+import { Navigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext.jsx";
 
 // Guard private routes by redirecting unauthenticated users to /login
 export function ProtectedRoute({ children }) {
@@ -7,8 +7,8 @@ export function ProtectedRoute({ children }) {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-950 text-slate-400">
-        Loading TransferX...
+      <div className="cb-faint flex min-h-screen items-center justify-center text-sm font-medium">
+        Loading TransferX…
       </div>
     );
   }
@@ -19,3 +19,5 @@ export function ProtectedRoute({ children }) {
 
   return children;
 }
+
+export default ProtectedRoute;
