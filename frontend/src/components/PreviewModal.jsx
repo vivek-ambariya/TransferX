@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
-import JSZip from "jszip";
-import { Download, Presentation, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { init as initPptxPreview } from "pptx-preview";
+import { Download, X } from "lucide-react";
 
 const PPTX_MIME =
   "application/vnd.openxmlformats-officedocument.presentationml.presentation";
@@ -26,53 +26,20 @@ export function isPreviewable(input = "") {
   );
 }
 
-// Extract ordered slide paragraphs from a .pptx ZIP buffer
-async function parsePptxSlides(arrayBuffer) {
-  const zip = await JSZip.loadAsync(arrayBuffer);
-  const slidePaths = Object.keys(zip.files)
-    .filter((p) => /^ppt\/slides\/slide\d+\.xml$/i.test(p))
-    .sort((a, b) => {
-      const na = Number(a.match(/slide(\d+)\.xml/i)?.[1] || 0);
-      const nb = Number(b.match(/slide(\d+)\.xml/i)?.[1] || 0);
-      return na - nb;
-    });
-
-  const parser = new DOMParser();
-  const slides = [];
-
-  for (const slidePath of slidePaths) {
-    const xmlText = await zip.files[slidePath].async("text");
-    const doc = parser.parseFromString(xmlText, "application/xml");
-    const paragraphs = Array.from(doc.getElementsByTagName("a:p"))
-      .map((p) =>
-        Array.from(p.getElementsByTagName("a:t"))
-          .map((t) => t.textContent || "")
-          .join("")
-          .trim()
-      )
-      .filter(Boolean);
-
-    slides.push({
-      number: Number(slidePath.match(/slide(\d+)\.xml/i)?.[1] || slides.length + 1),
-      lines: paragraphs,
-    });
-  }
-
-  return slides;
-}
-
-// Modal to stream and preview images, videos, audio, PDFs, text, or PPTX slides before downloading
+// Modal to stream and preview images, videos, audio, PDFs, text, or visual PPTX slides
 export function PreviewModal({ file, previewUrl, onClose, onDownload }) {
   const mime = (file?.mimeType || "").toLowerCase();
   const pptx = isPptxFile(file);
 
-  const [slides, setSlides] = useState([]);
+  const pptxContainerRef = useRef(null);
   const [pptxLoading, setPptxLoading] = useState(false);
   const [pptxError, setPptxError] = useState("");
 
   useEffect(() => {
-    if (!pptx || !previewUrl) return undefined;
+    if (!pptx || !previewUrl || !pptxContainerRef.current) return undefined;
+
     let cancelled = false;
+    let previewer = null;
     setPptxLoading(true);
     setPptxError("");
 
@@ -81,9 +48,18 @@ export function PreviewModal({ file, previewUrl, onClose, onDownload }) {
         if (!res.ok) throw new Error("Failed to load presentation for preview");
         return res.arrayBuffer();
       })
-      .then((buf) => parsePptxSlides(buf))
-      .then((parsed) => {
-        if (!cancelled) setSlides(parsed);
+      .then(async (buf) => {
+        if (cancelled || !pptxContainerRef.current) return;
+        const containerWidth = pptxContainerRef.current.clientWidth || 820;
+        const slideWidth = Math.min(840, Math.max(300, containerWidth - 16));
+        const slideHeight = Math.round((slideWidth * 9) / 16);
+
+        previewer = initPptxPreview(pptxContainerRef.current, {
+          width: slideWidth,
+          height: slideHeight,
+          mode: "list",
+        });
+        await previewer.preview(buf);
       })
       .catch((err) => {
         if (!cancelled) setPptxError(err.message);
@@ -94,12 +70,20 @@ export function PreviewModal({ file, previewUrl, onClose, onDownload }) {
 
     return () => {
       cancelled = true;
+      try {
+        previewer?.destroy();
+      } catch {
+        // ignore cleanup errors
+      }
+      if (pptxContainerRef.current) {
+        pptxContainerRef.current.innerHTML = "";
+      }
     };
   }, [pptx, previewUrl]);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-      <div className="cb-float flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl">
+      <div className="cb-float flex max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-3xl">
         <div className="flex items-center justify-between gap-4 border-b border-[var(--cb-line)] px-5 py-3.5">
           <div className="truncate text-sm font-semibold">{file.originalName}</div>
           <div className="flex shrink-0 items-center gap-2">
@@ -124,7 +108,7 @@ export function PreviewModal({ file, previewUrl, onClose, onDownload }) {
           </div>
         </div>
 
-        <div className="cb-well flex min-h-[320px] flex-1 items-center justify-center overflow-auto p-4">
+        <div className="cb-well flex min-h-[340px] flex-1 items-center justify-center overflow-auto p-4">
           {mime.startsWith("image/") ? (
             <img
               src={previewUrl}
@@ -148,46 +132,21 @@ export function PreviewModal({ file, previewUrl, onClose, onDownload }) {
               className="h-[72vh] w-full rounded-2xl bg-white"
             />
           ) : pptx ? (
-            <div className="w-full max-w-2xl space-y-3 self-start">
-              {pptxLoading ? (
-                <p className="cb-faint py-12 text-center text-sm">
-                  Loading presentation slides…
+            <div className="w-full self-start space-y-3">
+              {pptxLoading && (
+                <p className="cb-faint py-8 text-center text-sm">
+                  Rendering presentation slides…
                 </p>
-              ) : pptxError ? (
-                <p className="py-12 text-center text-sm font-semibold text-[var(--cb-down)]">
+              )}
+              {pptxError && (
+                <p className="py-8 text-center text-sm font-semibold text-[var(--cb-down)]">
                   {pptxError}
                 </p>
-              ) : slides.length === 0 ? (
-                <p className="cb-faint py-12 text-center text-sm">
-                  No readable slide text found in this presentation.
-                </p>
-              ) : (
-                slides.map((slide) => (
-                  <div key={slide.number} className="cb-pane space-y-2 p-5">
-                    <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider cb-faint">
-                      <Presentation size={14} /> Slide {slide.number}
-                    </div>
-                    {slide.lines.length === 0 ? (
-                      <p className="cb-faint text-xs italic">(Visual / empty slide)</p>
-                    ) : (
-                      <div className="space-y-1.5">
-                        {slide.lines.map((line, idx) => (
-                          <p
-                            key={idx}
-                            className={
-                              idx === 0
-                                ? "text-base font-semibold"
-                                : "cb-muted text-sm"
-                            }
-                          >
-                            {line}
-                          </p>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                ))
               )}
+              <div
+                ref={pptxContainerRef}
+                className="flex w-full flex-col items-center gap-4 overflow-x-auto"
+              />
             </div>
           ) : (
             <div className="space-y-3 text-center">
