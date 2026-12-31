@@ -136,4 +136,4 @@ npm run build:frontend
 - [x] **Phase 12** — Video compression worker (FFmpeg: 480p/720p/1080p/Original, overwrite vs keep original, cleanup)
 - [x] **Phase 13** — Real-time updates (Socket.IO + Redis emitter for live compression & transfer progress)
 - [x] **Phase 14** — Cross-device transfer (QR code + 6-digit PIN pairing, scoped guest upload/download)
-- [ ] **Phase 15** — End-to-end testing, security hardening, production Dockerfiles, and deployment guide
+- [x] **Phase 15** — End-to-end testing, security hardening, production Dockerfiles, and deployment guide
