@@ -279,7 +279,7 @@ export function CrossDevicePanel({ onFileReceived, onOpenFiles }) {
                     </div>
                     <div className="min-w-0">
                       <p className="truncate text-xs font-semibold">{f.originalName}</p>
-                      <p className="cb-faint text-[11px]">{formatBytes(f.size)}</p>
+                      <p className="cb-faint text-[11px]">{formatBytes(f.sizeBytes ?? f.size)}</p>
                     </div>
                   </div>
                   <span className="cb-badge cb-badge-up">Saved</span>

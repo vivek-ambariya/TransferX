@@ -156,7 +156,7 @@ export function PublicSharePage() {
                     </div>
                     <div className="min-w-0">
                       <p className="truncate text-sm font-semibold">{file.originalName}</p>
-                      <p className="cb-faint text-xs">{formatBytes(file.size)}</p>
+                      <p className="cb-faint text-xs">{formatBytes(file.sizeBytes ?? file.size)}</p>
                     </div>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">

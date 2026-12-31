@@ -438,7 +438,7 @@ export function FilesPanel({ onStorageChange }) {
                       )}
                     </div>
                     <p className="cb-faint text-xs">
-                      {formatBytes(file.size)} · {file.category} ·{" "}
+                      {formatBytes(file.sizeBytes ?? file.size)} · {file.category} ·{" "}
                       {formatTimeLeft(file.expiresAt)}
                     </p>
                   </div>

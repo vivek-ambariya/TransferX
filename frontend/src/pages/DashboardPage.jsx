@@ -229,7 +229,7 @@ export function DashboardPage() {
     for (const f of files) {
       const cat = categoryOf(f.mimeType);
       buckets[cat] += 1;
-      bucketBytes[cat] += f.size || 0;
+      bucketBytes[cat] += f.sizeBytes ?? f.size ?? 0;
     }
 
     return {
@@ -670,7 +670,7 @@ export function DashboardPage() {
                             <div className="min-w-0">
                               <p className="truncate text-sm font-semibold">{file.originalName}</p>
                               <p className="cb-faint text-xs">
-                                {formatBytes(file.size)} · {categoryOf(file.mimeType)} ·{" "}
+                                {formatBytes(file.sizeBytes ?? file.size)} · {categoryOf(file.mimeType)} ·{" "}
                                 {new Date(file.createdAt).toLocaleDateString()}
                               </p>
                             </div>
