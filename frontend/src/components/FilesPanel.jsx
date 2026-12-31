@@ -120,6 +120,9 @@ export function FilesPanel({ onStorageChange }) {
           u.id === uploadId ? { ...u, progress: 100, status: "done" } : u
         )
       );
+      setTimeout(() => {
+        setUploads((prev) => prev.filter((u) => u.id !== uploadId));
+      }, 1200);
       await loadFiles();
       if (onStorageChange) onStorageChange();
     } catch (err) {
