@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
 import {
   Download,
   File as FileIcon,
@@ -25,12 +25,14 @@ function formatBytes(bytes = 0) {
 // Public guest page (/pair or /pair/:sessionCode) for phone-to-laptop and laptop-to-phone transfers
 export function PairDevicePage() {
   const { sessionCode } = useParams();
+  const [searchParams] = useSearchParams();
+  const initialPin = searchParams.get('pin') || '';
   const fileInputRef = useRef(null);
 
-  const [pin, setPin] = useState('');
+  const [pin, setPin] = useState(initialPin);
   const [guestToken, setGuestToken] = useState('');
   const [files, setFiles] = useState([]);
-  const [pairing, setPairing] = useState(Boolean(sessionCode));
+  const [pairing, setPairing] = useState(Boolean(sessionCode || initialPin));
   const [error, setError] = useState('');
   const [uploads, setUploads] = useState([]);
 
@@ -40,18 +42,18 @@ export function PairDevicePage() {
     setFiles(data.files || []);
   }
 
-  // Auto-pair when opened via a QR code URL (/pair/:sessionCode)
+  // Auto-pair when opened via a QR code URL (/pair/:sessionCode) or ?pin=123456
   useEffect(() => {
-    if (!sessionCode) return;
+    if (!sessionCode && !initialPin) return;
     setPairing(true);
-    pairWithDevice({ sessionCode })
+    pairWithDevice(sessionCode ? { sessionCode } : { pin: initialPin })
       .then(async (data) => {
         setGuestToken(data.guestToken);
         await loadSessionFiles(data.guestToken);
       })
       .catch((err) => setError(err.message))
       .finally(() => setPairing(false));
-  }, [sessionCode]);
+  }, [sessionCode, initialPin]);
 
   // Pair manually using the 6-digit PIN
   async function handlePinSubmit(e) {

@@ -310,7 +310,10 @@ export function DashboardPage() {
         )}
 
         {activeTab === 'transfer' && (
-          <CrossDevicePanel onFileReceived={refreshStats} />
+          <CrossDevicePanel
+            onFileReceived={refreshStats}
+            onOpenFiles={() => setActiveTab('files')}
+          />
         )}
 
         {activeTab === 'account' && (
