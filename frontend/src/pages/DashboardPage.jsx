@@ -273,7 +273,7 @@ export function DashboardPage() {
   };
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-[1440px] gap-4 px-3 pb-24 pt-4 sm:px-5 lg:gap-5 lg:px-7 lg:pb-8 lg:pt-6">
+    <div className="flex min-h-screen w-full gap-4 px-3 pb-24 pt-4 sm:px-5 lg:gap-5 lg:px-6 lg:pb-6 lg:pt-5">
       {/* Left Floating Dark Pill Dock / Expandable Sidebar (Desktop) */}
       <aside
         aria-label="Workspace dock"
