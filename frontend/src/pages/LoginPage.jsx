@@ -93,6 +93,12 @@ export function LoginPage() {
             Create one
           </Link>
         </p>
+        <p className="mt-2 text-center text-xs text-slate-500">
+          Sending from another device?{' '}
+          <Link to="/pair" className="text-slate-300 hover:text-white underline">
+            Enter 6-digit Transfer PIN
+          </Link>
+        </p>
       </div>
     </div>
   );

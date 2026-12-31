@@ -20,6 +20,7 @@ import { fetchShareLinks } from '../lib/sharesApi.js';
 import { FilesPanel } from '../components/FilesPanel.jsx';
 import { ShareLinksPanel } from '../components/ShareLinksPanel.jsx';
 import { CompressionPanel } from '../components/CompressionPanel.jsx';
+import { CrossDevicePanel } from '../components/CrossDevicePanel.jsx';
 
 // Convert a byte count into a human-readable string (e.g. 1.50 MB)
 function formatBytes(bytes = 0) {
@@ -144,7 +145,7 @@ export function DashboardPage() {
   const navItems = [
     { id: 'overview', label: 'Overview', icon: FileStack },
     { id: 'files', label: 'Files & Uploads', icon: HardDriveUpload },
-    { id: 'transfer', label: 'Cross-Device QR', icon: QrCode, badge: 'Phase 14' },
+    { id: 'transfer', label: 'Cross-Device QR', icon: QrCode },
     { id: 'compress', label: 'Compression', icon: Sliders },
     { id: 'shares', label: 'Share Links', icon: Link2 },
     { id: 'account', label: 'Account & Sessions', icon: Settings },
@@ -181,7 +182,7 @@ export function DashboardPage() {
             </div>
             <div>
               <div className="font-semibold text-white leading-tight">TransferX</div>
-              <div className="text-xs text-slate-400">v1.0 • Phase 11</div>
+              <div className="text-xs text-slate-400">v1.0 • Phase 14</div>
             </div>
           </div>
 
@@ -306,6 +307,10 @@ export function DashboardPage() {
 
         {activeTab === 'compress' && (
           <CompressionPanel onJobsCompleted={refreshStats} />
+        )}
+
+        {activeTab === 'transfer' && (
+          <CrossDevicePanel onFileReceived={refreshStats} />
         )}
 
         {activeTab === 'account' && (
@@ -477,7 +482,8 @@ export function DashboardPage() {
           activeTab !== 'account' &&
           activeTab !== 'files' &&
           activeTab !== 'shares' &&
-          activeTab !== 'compress' && (
+          activeTab !== 'compress' &&
+          activeTab !== 'transfer' && (
           <div className="rounded-xl border border-dashed border-slate-700 bg-slate-900/30 p-10 text-center">
             <h2 className="text-lg font-medium text-white">
               {navItems.find((i) => i.id === activeTab)?.label}
