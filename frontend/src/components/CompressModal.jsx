@@ -1,42 +1,66 @@
 import { useState } from 'react';
 import { Sliders, Sparkles, X, Zap } from 'lucide-react';
-import { compressImages } from '../lib/jobsApi.js';
+import { compressImages, compressVideo } from '../lib/jobsApi.js';
 
-// Modal to configure image compression preset (Fastest Download vs Best Quality), format, and Keep Original option
+// Modal to configure image (Sharp) or video (FFmpeg) compression presets and options
 export function CompressModal({ file, onClose, onQueued }) {
+  const isVideo = file.category === 'video';
+
   const [preset, setPreset] = useState('fastest');
-  const [format, setFormat] = useState('webp');
+  const [format, setFormat] = useState(isVideo ? 'mp4' : 'webp');
   const [quality, setQuality] = useState(65);
+  const [resolution, setResolution] = useState('480p');
   const [keepOriginal, setKeepOriginal] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
-  // Apply preset defaults when user clicks Fastest Download or Best Quality
+  // Apply Fastest Download or Best Quality preset defaults for image or video
   function selectPreset(nextPreset) {
     setPreset(nextPreset);
-    if (nextPreset === 'fastest') {
-      setFormat('webp');
-      setQuality(65);
-    } else if (nextPreset === 'quality') {
-      setFormat('original');
-      setQuality(90);
+    if (isVideo) {
+      if (nextPreset === 'fastest') {
+        setResolution('480p');
+        setFormat('mp4');
+      } else if (nextPreset === 'quality') {
+        setResolution('1080p');
+        setFormat('mp4');
+      }
+    } else {
+      if (nextPreset === 'fastest') {
+        setFormat('webp');
+        setQuality(65);
+      } else if (nextPreset === 'quality') {
+        setFormat('original');
+        setQuality(90);
+      }
     }
   }
 
-  // Enqueue the image compression job on the backend
+  // Enqueue the image or video compression job on the backend
   async function handleSubmit(e) {
     e.preventDefault();
     setError('');
     setSubmitting(true);
     try {
-      const data = await compressImages({
-        fileIds: [file.id],
-        preset,
-        quality: Number(quality),
-        format,
-        keepOriginal,
-      });
-      if (onQueued) onQueued(data.jobs);
+      if (isVideo) {
+        const data = await compressVideo({
+          fileId: file.id,
+          preset: preset === 'custom' ? 'balanced' : preset,
+          resolution,
+          format,
+          keepOriginal,
+        });
+        if (onQueued) onQueued([data.job]);
+      } else {
+        const data = await compressImages({
+          fileIds: [file.id],
+          preset,
+          quality: Number(quality),
+          format,
+          keepOriginal,
+        });
+        if (onQueued) onQueued(data.jobs);
+      }
       onClose();
     } catch (err) {
       setError(err.message);
@@ -51,7 +75,9 @@ export function CompressModal({ file, onClose, onQueued }) {
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
             <Sliders className="h-5 w-5 text-indigo-400" />
-            <h2 className="text-lg font-semibold text-white">Compress Image</h2>
+            <h2 className="text-lg font-semibold text-white">
+              Compress {isVideo ? 'Video' : 'Image'}
+            </h2>
           </div>
           <button
             onClick={onClose}
@@ -87,7 +113,7 @@ export function CompressModal({ file, onClose, onQueued }) {
                 Fastest Download
               </div>
               <div className="text-[11px] text-slate-400 mt-1">
-                WebP • 65% quality
+                {isVideo ? '480p • MP4 Faststart' : 'WebP • 65% quality'}
               </div>
             </button>
 
@@ -105,46 +131,76 @@ export function CompressModal({ file, onClose, onQueued }) {
                 Best Quality
               </div>
               <div className="text-[11px] text-slate-400 mt-1">
-                Original format • 90%
+                {isVideo ? '1080p • High bitrate' : 'Original format • 90%'}
               </div>
             </button>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs text-slate-400 mb-1">Output format</label>
-              <select
-                value={format}
-                onChange={(e) => {
-                  setPreset('custom');
-                  setFormat(e.target.value);
-                }}
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
-              >
-                <option value="webp">WebP (Smallest)</option>
-                <option value="jpeg">JPEG</option>
-                <option value="png">PNG</option>
-                <option value="original">Keep format</option>
-              </select>
-            </div>
+          {isVideo ? (
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs text-slate-400 mb-1">Resolution</label>
+                <select
+                  value={resolution}
+                  onChange={(e) => setResolution(e.target.value)}
+                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
+                >
+                  <option value="480p">480p (Smallest)</option>
+                  <option value="720p">720p (Balanced)</option>
+                  <option value="1080p">1080p (High)</option>
+                  <option value="original">Keep Original</option>
+                </select>
+              </div>
 
-            <div>
-              <label className="block text-xs text-slate-400 mb-1">
-                Quality ({quality}%)
-              </label>
-              <input
-                type="range"
-                min="10"
-                max="100"
-                value={quality}
-                onChange={(e) => {
-                  setPreset('custom');
-                  setQuality(Number(e.target.value));
-                }}
-                className="w-full mt-2 accent-indigo-500"
-              />
+              <div>
+                <label className="block text-xs text-slate-400 mb-1">Format</label>
+                <select
+                  value={format}
+                  onChange={(e) => setFormat(e.target.value)}
+                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
+                >
+                  <option value="mp4">MP4 (H.264)</option>
+                  <option value="webm">WebM (VP9)</option>
+                </select>
+              </div>
             </div>
-          </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs text-slate-400 mb-1">Output format</label>
+                <select
+                  value={format}
+                  onChange={(e) => {
+                    setPreset('custom');
+                    setFormat(e.target.value);
+                  }}
+                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
+                >
+                  <option value="webp">WebP (Smallest)</option>
+                  <option value="jpeg">JPEG</option>
+                  <option value="png">PNG</option>
+                  <option value="original">Keep format</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs text-slate-400 mb-1">
+                  Quality ({quality}%)
+                </label>
+                <input
+                  type="range"
+                  min="10"
+                  max="100"
+                  value={quality}
+                  onChange={(e) => {
+                    setPreset('custom');
+                    setQuality(Number(e.target.value));
+                  }}
+                  className="w-full mt-2 accent-indigo-500"
+                />
+              </div>
+            </div>
+          )}
 
           <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
             <input

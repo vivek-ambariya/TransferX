@@ -6,6 +6,7 @@ import { createBullRedisConnection } from '../config/redis.js';
 import { ProcessingJob } from '../models/ProcessingJob.js';
 import { COMPRESSION_QUEUE_NAME } from '../queues/compressionQueue.js';
 import { compressImageJob } from './imageProcessor.js';
+import { compressVideoJob } from './videoProcessor.js';
 
 // Process a single BullMQ compression job and update ProcessingJob progress/status
 export async function processCompressionJob(bullJob) {
@@ -29,6 +30,8 @@ export async function processCompressionJob(bullJob) {
 
     if (jobDoc.type === 'image-compress') {
       jobDoc.result = await compressImageJob(jobDoc, updateProgress);
+    } else if (jobDoc.type === 'video-compress') {
+      jobDoc.result = await compressVideoJob(jobDoc, updateProgress);
     }
 
     jobDoc.status = 'completed';

@@ -1,4 +1,6 @@
 import crypto from 'crypto';
+import fs from 'fs';
+import { pipeline } from 'stream/promises';
 import {
   AbortMultipartUploadCommand,
   CompleteMultipartUploadCommand,
@@ -116,6 +118,29 @@ export async function uploadStorageBuffer(storageKey, buffer, mimeType) {
     Bucket: env.s3Bucket,
     Key: storageKey,
     Body: buffer,
+    ContentType: mimeType,
+  });
+  return getS3Client().send(command);
+}
+
+// Stream an object from S3/MinIO directly to a local temp file without buffering in RAM
+export async function downloadStorageToFile(storageKey, localPath) {
+  const command = new GetObjectCommand({
+    Bucket: env.s3Bucket,
+    Key: storageKey,
+  });
+  const res = await getS3Client().send(command);
+  await pipeline(res.Body, fs.createWriteStream(localPath));
+}
+
+// Stream a local file directly up to S3/MinIO
+export async function uploadFileToStorage(storageKey, localPath, mimeType) {
+  const stat = await fs.promises.stat(localPath);
+  const command = new PutObjectCommand({
+    Bucket: env.s3Bucket,
+    Key: storageKey,
+    Body: fs.createReadStream(localPath),
+    ContentLength: stat.size,
     ContentType: mimeType,
   });
   return getS3Client().send(command);

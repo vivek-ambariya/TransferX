@@ -1,7 +1,9 @@
 import { Queue } from 'bullmq';
+import { env } from '../config/env.js';
 import { createBullRedisConnection } from '../config/redis.js';
 
-export const COMPRESSION_QUEUE_NAME = 'media-compression';
+export const COMPRESSION_QUEUE_NAME =
+  env.nodeEnv === 'test' ? 'media-compression-test' : 'media-compression';
 
 let compressionQueue = null;
 let queueConnection = null;

@@ -8,6 +8,14 @@ export function compressImages({ fileIds, preset, quality, format, keepOriginal 
   });
 }
 
+// Queue a video for background FFmpeg compression
+export function compressVideo({ fileId, preset, resolution, format, keepOriginal }) {
+  return apiRequest('/jobs/compress-video', {
+    method: 'POST',
+    body: JSON.stringify({ fileId, preset, resolution, format, keepOriginal }),
+  });
+}
+
 // Fetch the logged-in user's recent compression jobs
 export function fetchJobs() {
   return apiRequest('/jobs');
