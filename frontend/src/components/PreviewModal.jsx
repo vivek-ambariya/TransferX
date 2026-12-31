@@ -50,14 +50,10 @@ export function PreviewModal({ file, previewUrl, onClose, onDownload }) {
       })
       .then(async (buf) => {
         if (cancelled || !pptxContainerRef.current) return;
-        const containerWidth = pptxContainerRef.current.clientWidth || 820;
-        const slideWidth = Math.min(840, Math.max(300, containerWidth - 16));
-        const slideHeight = Math.round((slideWidth * 9) / 16);
-
         previewer = initPptxPreview(pptxContainerRef.current, {
-          width: slideWidth,
-          height: slideHeight,
-          mode: "list",
+          width: 960,
+          height: 540,
+          mode: "slide",
         });
         await previewer.preview(buf);
       })
@@ -145,7 +141,8 @@ export function PreviewModal({ file, previewUrl, onClose, onDownload }) {
               )}
               <div
                 ref={pptxContainerRef}
-                className="flex w-full flex-col items-center gap-4 overflow-x-auto"
+                className="mx-auto w-full overflow-x-auto"
+                style={{ fontFamily: "Arial, sans-serif", lineHeight: "normal", color: "#111" }}
               />
             </div>
           ) : (
