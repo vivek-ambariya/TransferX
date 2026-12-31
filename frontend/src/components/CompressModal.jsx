@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Sliders, Sparkles, X, Zap } from 'lucide-react';
-import { compressImages, compressVideo } from '../lib/jobsApi.js';
+import { compressImages, compressPdf, compressVideo } from '../lib/jobsApi.js';
 
-// Modal to configure image (Sharp) or video (FFmpeg) compression presets and options
+// Modal to configure image (Sharp), video (FFmpeg), or PDF compression presets and options
 export function CompressModal({ file, onClose, onQueued }) {
   const isVideo = file.category === 'video';
+  const isPdf = file.mimeType === 'application/pdf';
 
   const [preset, setPreset] = useState('fastest');
   const [format, setFormat] = useState(isVideo ? 'mp4' : 'webp');
@@ -42,7 +43,14 @@ export function CompressModal({ file, onClose, onQueued }) {
     setError('');
     setSubmitting(true);
     try {
-      if (isVideo) {
+      if (isPdf) {
+        const data = await compressPdf({
+          fileId: file.id,
+          preset: preset === 'custom' ? 'fastest' : preset,
+          keepOriginal,
+        });
+        if (onQueued) onQueued([data.job]);
+      } else if (isVideo) {
         const data = await compressVideo({
           fileId: file.id,
           preset: preset === 'custom' ? 'balanced' : preset,
@@ -76,7 +84,7 @@ export function CompressModal({ file, onClose, onQueued }) {
           <div className="flex items-center gap-2">
             <Sliders className="h-5 w-5 text-indigo-400" />
             <h2 className="text-lg font-semibold text-white">
-              Compress {isVideo ? 'Video' : 'Image'}
+              Compress {isPdf ? 'PDF' : isVideo ? 'Video' : 'Image'}
             </h2>
           </div>
           <button
@@ -113,7 +121,11 @@ export function CompressModal({ file, onClose, onQueued }) {
                 Fastest Download
               </div>
               <div className="text-[11px] text-slate-400 mt-1">
-                {isVideo ? '480p • MP4 Faststart' : 'WebP • 65% quality'}
+                {isPdf
+                  ? 'Object streams + strip metadata'
+                  : isVideo
+                    ? '480p • MP4 Faststart'
+                    : 'WebP • 65% quality'}
               </div>
             </button>
 
@@ -131,12 +143,16 @@ export function CompressModal({ file, onClose, onQueued }) {
                 Best Quality
               </div>
               <div className="text-[11px] text-slate-400 mt-1">
-                {isVideo ? '1080p • High bitrate' : 'Original format • 90%'}
+                {isPdf
+                  ? 'Object streams • Keep metadata'
+                  : isVideo
+                    ? '1080p • High bitrate'
+                    : 'Original format • 90%'}
               </div>
             </button>
           </div>
 
-          {isVideo ? (
+          {isPdf ? null : isVideo ? (
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs text-slate-400 mb-1">Resolution</label>

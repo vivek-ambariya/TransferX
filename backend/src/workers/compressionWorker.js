@@ -7,6 +7,7 @@ import { ProcessingJob } from '../models/ProcessingJob.js';
 import { COMPRESSION_QUEUE_NAME } from '../queues/compressionQueue.js';
 import { compressImageJob } from './imageProcessor.js';
 import { compressVideoJob } from './videoProcessor.js';
+import { compressPdfJob } from './pdfProcessor.js';
 import {
   closePublisher,
   publishRealtimeEvent,
@@ -40,6 +41,8 @@ export async function processCompressionJob(bullJob) {
       jobDoc.result = await compressImageJob(jobDoc, updateProgress);
     } else if (jobDoc.type === 'video-compress') {
       jobDoc.result = await compressVideoJob(jobDoc, updateProgress);
+    } else if (jobDoc.type === 'pdf-compress') {
+      jobDoc.result = await compressPdfJob(jobDoc, updateProgress);
     }
 
     jobDoc.status = 'completed';

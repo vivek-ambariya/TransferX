@@ -456,11 +456,13 @@ export function FilesPanel({ onStorageChange }) {
                 </div>
 
                 <div className="flex items-center flex-wrap gap-1.5 shrink-0">
-                  {(file.category === 'image' || file.category === 'video') && (
+                  {(file.category === 'image' ||
+                    file.category === 'video' ||
+                    file.mimeType === 'application/pdf') && (
                     <button
                       onClick={() => setCompressFile(file)}
                       className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-amber-300 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/20 transition"
-                      title={`Compress ${file.category}`}
+                      title={`Compress ${file.mimeType === 'application/pdf' ? 'PDF' : file.category}`}
                     >
                       <Sliders className="h-3.5 w-3.5" />
                       Compress

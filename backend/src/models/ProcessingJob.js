@@ -16,7 +16,7 @@ const processingJobSchema = new mongoose.Schema(
     },
     type: {
       type: String,
-      enum: ['image-compress', 'video-compress'],
+      enum: ['image-compress', 'video-compress', 'pdf-compress'],
       required: true,
     },
     status: {

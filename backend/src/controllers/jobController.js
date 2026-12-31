@@ -138,6 +138,46 @@ export async function compressVideo(req, res, next) {
   }
 }
 
+// Queue a PDF document for background compression into BullMQ/Redis
+export async function compressPdf(req, res, next) {
+  try {
+    const { fileId, preset = 'fastest', keepOriginal = false } = req.body;
+
+    if (!fileId || !mongoose.Types.ObjectId.isValid(fileId)) {
+      return res.status(400).json({ error: 'Valid PDF fileId is required' });
+    }
+
+    const file = await File.findOne({
+      _id: fileId,
+      ownerId: req.user._id,
+      uploadStatus: 'ready',
+    });
+
+    if (!file) {
+      return res.status(404).json({ error: 'PDF file not found' });
+    }
+
+    if (file.mimeType.toLowerCase() !== 'application/pdf') {
+      return res.status(400).json({ error: 'Selected file is not a PDF' });
+    }
+
+    const jobDoc = await ProcessingJob.create({
+      ownerId: req.user._id,
+      fileId: file._id,
+      type: 'pdf-compress',
+      options: {
+        preset,
+        keepOriginal: Boolean(keepOriginal),
+      },
+    });
+
+    await enqueueCompressionJob(jobDoc);
+    res.status(202).json({ job: jobDoc.toPublicJSON() });
+  } catch (err) {
+    next(err);
+  }
+}
+
 // List the logged-in user's recent compression jobs
 export async function listJobs(req, res, next) {
   try {
