@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { init as initPptxPreview } from "pptx-preview";
+import { renderAsync as renderDocx } from "docx-preview";
 import { Download, Info, X } from "lucide-react";
 
 const PPTX_MIME =
   "application/vnd.openxmlformats-officedocument.presentationml.presentation";
+const DOCX_MIME =
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
 // Check whether a file is a PowerPoint PPTX presentation
 function isPptxFile(input) {
@@ -11,6 +14,14 @@ function isPptxFile(input) {
   const mime = (typeof input === "string" ? input : input.mimeType || "").toLowerCase();
   const name = (typeof input === "string" ? "" : input.originalName || "").toLowerCase();
   return mime === PPTX_MIME || name.endsWith(".pptx");
+}
+
+// Check whether a file is a Word DOCX document
+function isDocxFile(input) {
+  if (!input) return false;
+  const mime = (typeof input === "string" ? input : input.mimeType || "").toLowerCase();
+  const name = (typeof input === "string" ? "" : input.originalName || "").toLowerCase();
+  return mime === DOCX_MIME || name.endsWith(".docx");
 }
 
 // Check whether a file MIME type or filename can be previewed inline in the browser
@@ -22,46 +33,57 @@ export function isPreviewable(input = "") {
     mime.startsWith("audio/") ||
     mime === "application/pdf" ||
     mime.startsWith("text/") ||
-    isPptxFile(input)
+    isPptxFile(input) ||
+    isDocxFile(input)
   );
 }
 
-// Modal to stream and preview images, videos, audio, PDFs, text, or visual PPTX slides
+// Modal to stream and preview images, videos, audio, PDFs, text, PPTX slides, or DOCX documents
 export function PreviewModal({ file, previewUrl, onClose, onDownload }) {
   const mime = (file?.mimeType || "").toLowerCase();
   const pptx = isPptxFile(file);
+  const docx = isDocxFile(file);
 
   const pptxContainerRef = useRef(null);
-  const [pptxLoading, setPptxLoading] = useState(false);
-  const [pptxError, setPptxError] = useState("");
+  const docxContainerRef = useRef(null);
+  const [docLoading, setDocLoading] = useState(false);
+  const [docError, setDocError] = useState("");
 
   useEffect(() => {
-    if (!pptx || !previewUrl || !pptxContainerRef.current) return undefined;
+    if ((!pptx && !docx) || !previewUrl) return undefined;
 
     let cancelled = false;
     let previewer = null;
-    setPptxLoading(true);
-    setPptxError("");
+    setDocLoading(true);
+    setDocError("");
 
     fetch(previewUrl)
       .then((res) => {
-        if (!res.ok) throw new Error("Failed to load presentation for preview");
+        if (!res.ok) throw new Error("Failed to load document for preview");
         return res.arrayBuffer();
       })
       .then(async (buf) => {
-        if (cancelled || !pptxContainerRef.current) return;
-        previewer = initPptxPreview(pptxContainerRef.current, {
-          width: 960,
-          height: 540,
-          mode: "slide",
-        });
-        await previewer.preview(buf);
+        if (cancelled) return;
+        if (pptx && pptxContainerRef.current) {
+          previewer = initPptxPreview(pptxContainerRef.current, {
+            width: 960,
+            height: 540,
+            mode: "slide",
+          });
+          await previewer.preview(buf);
+        } else if (docx && docxContainerRef.current) {
+          docxContainerRef.current.innerHTML = "";
+          await renderDocx(buf, docxContainerRef.current, undefined, {
+            inWrapper: true,
+            ignoreWidth: false,
+          });
+        }
       })
       .catch((err) => {
-        if (!cancelled) setPptxError(err.message);
+        if (!cancelled) setDocError(err.message);
       })
       .finally(() => {
-        if (!cancelled) setPptxLoading(false);
+        if (!cancelled) setDocLoading(false);
       });
 
     return () => {
@@ -74,8 +96,11 @@ export function PreviewModal({ file, previewUrl, onClose, onDownload }) {
       if (pptxContainerRef.current) {
         pptxContainerRef.current.innerHTML = "";
       }
+      if (docxContainerRef.current) {
+        docxContainerRef.current.innerHTML = "";
+      }
     };
-  }, [pptx, previewUrl]);
+  }, [pptx, docx, previewUrl]);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
@@ -127,30 +152,39 @@ export function PreviewModal({ file, previewUrl, onClose, onDownload }) {
               title={file.originalName}
               className="h-[72vh] w-full rounded-2xl bg-white"
             />
-          ) : pptx ? (
+          ) : pptx || docx ? (
             <div className="w-full self-start space-y-3">
               <div className="cb-pane mx-auto flex max-w-4xl items-center gap-2.5 px-4 py-2.5 text-xs cb-muted">
                 <Info size={15} className="shrink-0 text-[var(--cb-primary)]" />
                 <span>
-                  Browser preview is an approximation — slide layouts, fonts, or animations may
+                  Browser preview is an approximation — page layout, fonts, or formatting may
                   differ slightly from the original file. Download for exact formatting.
                 </span>
               </div>
-              {pptxLoading && (
+              {docLoading && (
                 <p className="cb-faint py-8 text-center text-sm">
-                  Rendering presentation slides…
+                  Rendering {pptx ? "presentation slides" : "document pages"}…
                 </p>
               )}
-              {pptxError && (
+              {docError && (
                 <p className="py-8 text-center text-sm font-semibold text-[var(--cb-down)]">
-                  {pptxError}
+                  {docError}
                 </p>
               )}
-              <div
-                ref={pptxContainerRef}
-                className="mx-auto w-full overflow-x-auto"
-                style={{ fontFamily: "Arial, sans-serif", lineHeight: "normal", color: "#111" }}
-              />
+              {pptx && (
+                <div
+                  ref={pptxContainerRef}
+                  className="mx-auto w-full overflow-x-auto"
+                  style={{ fontFamily: "Arial, sans-serif", lineHeight: "normal", color: "#111" }}
+                />
+              )}
+              {docx && (
+                <div
+                  ref={docxContainerRef}
+                  className="mx-auto w-full overflow-x-auto rounded-2xl"
+                  style={{ color: "#111" }}
+                />
+              )}
             </div>
           ) : (
             <div className="space-y-3 text-center">

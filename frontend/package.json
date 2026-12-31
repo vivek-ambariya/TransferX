@@ -9,6 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "docx-preview": "^0.4.1",
     "lucide-react": "^0.469.0",
     "motion": "^15.0.4",
     "pptx-preview": "^1.0.7",
