@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { init as initPptxPreview } from "pptx-preview";
-import { Download, X } from "lucide-react";
+import { Download, Info, X } from "lucide-react";
 
 const PPTX_MIME =
   "application/vnd.openxmlformats-officedocument.presentationml.presentation";
@@ -129,6 +129,13 @@ export function PreviewModal({ file, previewUrl, onClose, onDownload }) {
             />
           ) : pptx ? (
             <div className="w-full self-start space-y-3">
+              <div className="cb-pane mx-auto flex max-w-4xl items-center gap-2.5 px-4 py-2.5 text-xs cb-muted">
+                <Info size={15} className="shrink-0 text-[var(--cb-primary)]" />
+                <span>
+                  Browser preview is an approximation — slide layouts, fonts, or animations may
+                  differ slightly from the original file. Download for exact formatting.
+                </span>
+              </div>
               {pptxLoading && (
                 <p className="cb-faint py-8 text-center text-sm">
                   Rendering presentation slides…
