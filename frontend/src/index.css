@@ -529,20 +529,29 @@
 
   .cb-dock-btn {
     position: relative;
-    display: grid;
-    place-items: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     width: 44px;
     height: 44px;
     border-radius: 50%;
-    opacity: 0.74;
-    transition: opacity 0.2s, background-color 0.2s;
+    color: var(--cb-on-dock);
+    opacity: 0.78;
+    transition: opacity 0.2s, background-color 0.2s, width 0.25s;
+  }
+  .cb-dock-btn.is-expanded {
+    width: 100%;
+    justify-content: flex-start;
+    gap: 11px;
+    padding: 0 13px;
+    border-radius: 16px;
   }
   .cb-dock-btn:hover,
   .cb-dock-btn:focus-visible,
   .cb-dock-btn[aria-current="page"],
   .cb-dock-btn[aria-expanded="true"] {
     opacity: 1;
-    background: rgba(255, 255, 255, 0.13);
+    background: rgba(255, 255, 255, 0.14);
   }
   .cb-dock-btn:focus-visible {
     outline-color: var(--cb-on-dock);
@@ -550,13 +559,16 @@
   .cb-dock-btn[aria-current="page"]::after {
     content: "";
     position: absolute;
-    right: 3px;
+    right: 6px;
     top: 50%;
     width: 5px;
     height: 5px;
     margin-top: -2.5px;
     border-radius: 50%;
     background: var(--cb-mint);
+  }
+  .cb-dock-btn.is-expanded[aria-current="page"]::after {
+    right: 12px;
   }
   .cb[data-palette="mono"]:not([data-theme="dark"]) .cb-dock-btn[aria-current="page"]::after {
     background: #fff;
@@ -565,22 +577,27 @@
     position: absolute;
     left: calc(100% + 14px);
     top: 50%;
+    z-index: 60;
     translate: 0 -50%;
-    padding: 6px 10px;
+    padding: 6px 11px;
     border-radius: 10px;
-    background: var(--cb-float);
-    color: var(--cb-text);
+    background: var(--cb-pill);
+    color: var(--cb-on-pill);
+    border: 1px solid rgba(255, 255, 255, 0.14);
     box-shadow: var(--cb-shadow-pop);
     font-size: 12.5px;
     font-weight: 600;
     white-space: nowrap;
     pointer-events: none;
     opacity: 0;
-    transition: opacity 0.18s;
+    transition: opacity 0.16s;
   }
   .cb-dock-btn:hover .cb-tipr,
   .cb-dock-btn:focus-visible .cb-tipr {
     opacity: 1;
+  }
+  .cb-dock-btn.is-expanded .cb-tipr {
+    display: none;
   }
   @media (max-width: 1023.98px) {
     .cb-dock-btn[aria-current="page"]::after {

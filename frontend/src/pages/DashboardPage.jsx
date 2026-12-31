@@ -12,6 +12,8 @@ import {
   MonitorSmartphone,
   Moon,
   Package,
+  PanelLeftClose,
+  PanelLeftOpen,
   QrCode,
   Settings,
   ShieldCheck,
@@ -77,6 +79,7 @@ export function DashboardPage() {
   const themeBtnRef = useRef(null);
 
   const [activeTab, setActiveTab] = useState("overview");
+  const [sidebarExpanded, setSidebarExpanded] = useState(false);
   const [socketConnected, setSocketConnected] = useState(false);
 
   // Workspace metrics
@@ -271,22 +274,41 @@ export function DashboardPage() {
 
   return (
     <div className="mx-auto flex min-h-screen max-w-[1440px] gap-4 px-3 pb-24 pt-4 sm:px-5 lg:gap-5 lg:px-7 lg:pb-8 lg:pt-6">
-      {/* Left Floating Dark Pill Dock (Desktop) */}
+      {/* Left Floating Dark Pill Dock / Expandable Sidebar (Desktop) */}
       <aside
         aria-label="Workspace dock"
-        className="hidden lg:flex lg:sticky lg:top-6 lg:h-[calc(100vh-48px)] lg:flex-col lg:items-center lg:justify-between lg:rounded-full lg:bg-[var(--cb-dock)] lg:p-2 lg:text-[var(--cb-on-dock)] lg:shadow-[var(--cb-shadow-pop)]"
+        className={`hidden lg:flex lg:sticky lg:top-6 lg:z-30 lg:h-[calc(100vh-48px)] lg:flex-col lg:justify-between lg:bg-[var(--cb-dock)] lg:p-2 lg:text-[var(--cb-on-dock)] lg:shadow-[var(--cb-shadow-pop)] lg:transition-all lg:duration-300 ${
+          sidebarExpanded ? "lg:w-[224px] lg:rounded-[28px]" : "lg:w-[60px] lg:items-center lg:rounded-full"
+        }`}
       >
-        <div className="grid gap-1.5">
-          <button
-            type="button"
-            onClick={() => setActiveTab("overview")}
-            className="grid h-11 w-11 place-items-center rounded-full bg-white/10 transition hover:bg-white/15"
-            title="TransferX"
-          >
-            <Logo className="h-5 w-5" />
-          </button>
+        <div className={`grid gap-1.5 ${sidebarExpanded ? "w-full" : ""}`}>
+          <div className={`flex items-center ${sidebarExpanded ? "justify-between px-1.5" : "flex-col gap-1.5"}`}>
+            <button
+              type="button"
+              onClick={() => setActiveTab("overview")}
+              className="flex items-center gap-2.5 rounded-full p-1 transition hover:opacity-90"
+              title="TransferX"
+            >
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/10">
+                <Logo className="h-5 w-5" />
+              </span>
+              {sidebarExpanded && (
+                <span className="text-sm font-bold tracking-tight">TransferX</span>
+              )}
+            </button>
 
-          <div className="my-1 h-px w-7 justify-self-center bg-white/15" />
+            <button
+              type="button"
+              onClick={() => setSidebarExpanded((prev) => !prev)}
+              aria-label={sidebarExpanded ? "Collapse sidebar" : "Expand sidebar"}
+              className="cb-dock-btn !h-9 !w-9"
+            >
+              {sidebarExpanded ? <PanelLeftClose size={17} /> : <PanelLeftOpen size={17} />}
+              <span className="cb-tipr">Expand sidebar</span>
+            </button>
+          </div>
+
+          <div className={`my-1 h-px bg-white/15 ${sidebarExpanded ? "w-full" : "w-7 justify-self-center"}`} />
 
           {dockItems.map((item) => {
             const Icon = item.icon;
@@ -297,42 +319,56 @@ export function DashboardPage() {
                 type="button"
                 onClick={() => setActiveTab(item.id)}
                 aria-current={on ? "page" : undefined}
-                className="cb-dock-btn"
+                className={`cb-dock-btn ${sidebarExpanded ? "is-expanded" : ""}`}
               >
-                <Icon size={19} />
+                <Icon size={19} className="shrink-0" />
+                {sidebarExpanded && (
+                  <span className="truncate text-[13px] font-semibold">{item.label}</span>
+                )}
                 <span className="cb-tipr">{item.label}</span>
               </button>
             );
           })}
         </div>
 
-        <div className="grid gap-1.5">
+        <div className={`grid gap-1.5 ${sidebarExpanded ? "w-full" : ""}`}>
           <button
             type="button"
             onClick={() => setActiveTab("account")}
             aria-current={activeTab === "account" ? "page" : undefined}
-            className="cb-dock-btn"
+            className={`cb-dock-btn ${sidebarExpanded ? "is-expanded" : ""}`}
           >
-            <Settings size={19} />
-            <span className="cb-tipr">Account & Appearance</span>
+            <Settings size={19} className="shrink-0" />
+            {sidebarExpanded && (
+              <span className="truncate text-[13px] font-semibold">Account</span>
+            )}
+            <span className="cb-tipr">Account &amp; Appearance</span>
           </button>
           <button
             ref={themeBtnRef}
             type="button"
             onClick={() => toggleTheme(themeBtnRef.current)}
-            className="cb-dock-btn"
+            className={`cb-dock-btn ${sidebarExpanded ? "is-expanded" : ""}`}
             aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
           >
-            {theme === "dark" ? <Sun size={19} /> : <Moon size={19} />}
+            {theme === "dark" ? <Sun size={19} className="shrink-0" /> : <Moon size={19} className="shrink-0" />}
+            {sidebarExpanded && (
+              <span className="truncate text-[13px] font-semibold">
+                {theme === "dark" ? "Light mode" : "Dark mode"}
+              </span>
+            )}
             <span className="cb-tipr">{theme === "dark" ? "Light mode" : "Dark mode"}</span>
           </button>
           <button
             type="button"
             onClick={logout}
-            className="cb-dock-btn"
+            className={`cb-dock-btn ${sidebarExpanded ? "is-expanded" : ""}`}
             aria-label="Sign out"
           >
-            <LogOut size={19} />
+            <LogOut size={19} className="shrink-0" />
+            {sidebarExpanded && (
+              <span className="truncate text-[13px] font-semibold">Sign out</span>
+            )}
             <span className="cb-tipr">Sign out</span>
           </button>
         </div>
