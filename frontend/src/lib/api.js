@@ -6,6 +6,11 @@ export function setAccessToken(token) {
   accessToken = token;
 }
 
+// Read the current in-memory access token
+export function getAccessToken() {
+  return accessToken;
+}
+
 // Request a new access token using the HttpOnly refresh token cookie (deduplicated)
 export async function refreshAccessToken() {
   if (refreshInFlight) {

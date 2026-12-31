@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { apiRequest, refreshAccessToken, setAccessToken } from '../lib/api.js';
+import { connectSocket, disconnectSocket } from '../lib/socket.js';
 
 const AuthContext = createContext(null);
 
@@ -14,6 +15,7 @@ export function AuthProvider({ children }) {
       .then((data) => {
         if (active && data?.user) {
           setUser(data.user);
+          connectSocket();
         }
       })
       .finally(() => {
@@ -36,6 +38,7 @@ export function AuthProvider({ children }) {
     );
     setAccessToken(data.accessToken);
     setUser(data.user);
+    connectSocket();
     return data.user;
   }
 
@@ -51,6 +54,7 @@ export function AuthProvider({ children }) {
     );
     setAccessToken(data.accessToken);
     setUser(data.user);
+    connectSocket();
     return data.user;
   }
 
@@ -59,6 +63,7 @@ export function AuthProvider({ children }) {
     try {
       await apiRequest('/auth/logout', { method: 'POST' }, false);
     } finally {
+      disconnectSocket();
       setAccessToken(null);
       setUser(null);
     }
@@ -69,6 +74,7 @@ export function AuthProvider({ children }) {
     try {
       await apiRequest('/auth/logout-all', { method: 'POST' });
     } finally {
+      disconnectSocket();
       setAccessToken(null);
       setUser(null);
     }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { RefreshCw, Sliders } from 'lucide-react';
 import { fetchJobs } from '../lib/jobsApi.js';
+import { getSocket } from '../lib/socket.js';
 
 // Format bytes into a readable size string
 function formatBytes(bytes = 0) {
@@ -27,6 +28,34 @@ export function CompressionPanel({ onJobsCompleted }) {
 
   useEffect(() => {
     loadJobs();
+
+    // Listen for real-time job progress and completion events over Socket.IO
+    const socket = getSocket();
+    if (!socket) return undefined;
+
+    function handleJobUpdate(updated) {
+      setJobs((prev) =>
+        prev.map((j) =>
+          j.id === updated.id
+            ? {
+                ...j,
+                status: updated.status,
+                progress: updated.progress,
+                result: updated.result,
+                errorMessage: updated.errorMessage,
+              }
+            : j
+        )
+      );
+      if (updated.status === 'completed' && onJobsCompleted) {
+        onJobsCompleted();
+      }
+    }
+
+    socket.on('job:update', handleJobUpdate);
+    return () => {
+      socket.off('job:update', handleJobUpdate);
+    };
   }, []);
 
   // Poll every 2 seconds while any job is still queued or processing

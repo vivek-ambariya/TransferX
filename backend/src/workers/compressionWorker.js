@@ -7,6 +7,10 @@ import { ProcessingJob } from '../models/ProcessingJob.js';
 import { COMPRESSION_QUEUE_NAME } from '../queues/compressionQueue.js';
 import { compressImageJob } from './imageProcessor.js';
 import { compressVideoJob } from './videoProcessor.js';
+import {
+  closePublisher,
+  publishRealtimeEvent,
+} from '../realtime/eventPublisher.js';
 
 // Process a single BullMQ compression job and update ProcessingJob progress/status
 export async function processCompressionJob(bullJob) {
@@ -16,16 +20,20 @@ export async function processCompressionJob(bullJob) {
     return null;
   }
 
+  const userRoom = `user:${jobDoc.ownerId.toString()}`;
+
   jobDoc.status = 'processing';
   jobDoc.progress = 10;
   await jobDoc.save();
+  await publishRealtimeEvent(userRoom, 'job:update', jobDoc.toPublicJSON());
 
   try {
-    // Helper to save progress percentage to MongoDB as the processor advances
+    // Helper to save progress percentage to MongoDB and emit live Socket.IO updates
     const updateProgress = async (pct) => {
       jobDoc.progress = pct;
       await jobDoc.save();
       await bullJob.updateProgress(pct);
+      await publishRealtimeEvent(userRoom, 'job:update', jobDoc.toPublicJSON());
     };
 
     if (jobDoc.type === 'image-compress') {
@@ -37,11 +45,13 @@ export async function processCompressionJob(bullJob) {
     jobDoc.status = 'completed';
     jobDoc.progress = 100;
     await jobDoc.save();
+    await publishRealtimeEvent(userRoom, 'job:update', jobDoc.toPublicJSON());
     return jobDoc;
   } catch (err) {
     jobDoc.status = 'failed';
     jobDoc.errorMessage = err.message;
     await jobDoc.save();
+    await publishRealtimeEvent(userRoom, 'job:update', jobDoc.toPublicJSON());
     throw err;
   }
 }
@@ -62,6 +72,7 @@ export function startCompressionWorker() {
   worker.close = async (...args) => {
     await originalClose(...args);
     await connection.quit();
+    await closePublisher();
   };
 
   return worker;
