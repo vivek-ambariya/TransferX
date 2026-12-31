@@ -160,7 +160,7 @@ export function PublicSharePage() {
                     </div>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
-                    {isPreviewable(file.mimeType) && (
+                    {isPreviewable(file) && (
                       <button
                         type="button"
                         onClick={() => handlePreview(file)}

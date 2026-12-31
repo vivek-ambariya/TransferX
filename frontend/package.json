@@ -9,6 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "jszip": "^3.10.2",
     "lucide-react": "^0.469.0",
     "motion": "^15.0.4",
     "qrcode.react": "^4.2.0",
