@@ -12,6 +12,7 @@ import {
   Play,
   Search,
   Share2,
+  Sliders,
   Trash2,
   UploadCloud,
   X,
@@ -26,6 +27,7 @@ import {
   uploadFileSmart,
 } from '../lib/multipartUpload.js';
 import { ShareModal } from './ShareModal.jsx';
+import { CompressModal } from './CompressModal.jsx';
 import { isPreviewable, PreviewModal } from './PreviewModal.jsx';
 
 const CATEGORIES = ['all', 'image', 'video', 'audio', 'document', 'archive', 'other'];
@@ -59,6 +61,7 @@ export function FilesPanel({ onStorageChange }) {
   const [isDragging, setIsDragging] = useState(false);
   const [uploads, setUploads] = useState([]);
   const [shareFile, setShareFile] = useState(null);
+  const [compressFile, setCompressFile] = useState(null);
   const [previewState, setPreviewState] = useState(null);
   const controllersRef = useRef(new Map());
 
@@ -424,8 +427,15 @@ export function FilesPanel({ onStorageChange }) {
                     <CategoryIcon category={file.category} />
                   </div>
                   <div className="min-w-0">
-                    <div className="text-sm font-medium text-white truncate">
-                      {file.originalName}
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-medium text-white truncate">
+                        {file.originalName}
+                      </span>
+                      {file.compressed?.isCompressed && (
+                        <span className="text-[10px] rounded-full bg-emerald-500/20 text-emerald-300 px-2 py-0.5 shrink-0">
+                          Compressed
+                        </span>
+                      )}
                     </div>
                     <div className="text-xs text-slate-400">
                       {formatBytes(file.sizeBytes)} •{' '}
@@ -436,6 +446,15 @@ export function FilesPanel({ onStorageChange }) {
                 </div>
 
                 <div className="flex items-center gap-1 shrink-0">
+                  {file.category === 'image' && (
+                    <button
+                      onClick={() => setCompressFile(file)}
+                      className="p-2 rounded-lg text-slate-400 hover:text-amber-300 hover:bg-slate-800 transition"
+                      title="Compress image"
+                    >
+                      <Sliders className="h-4 w-4" />
+                    </button>
+                  )}
                   {isPreviewable(file.mimeType) && (
                     <button
                       onClick={() => handlePreview(file)}
@@ -478,6 +497,16 @@ export function FilesPanel({ onStorageChange }) {
           file={shareFile}
           onClose={() => setShareFile(null)}
           onCreated={() => {
+            if (onStorageChange) onStorageChange();
+          }}
+        />
+      )}
+
+      {compressFile && (
+        <CompressModal
+          file={compressFile}
+          onClose={() => setCompressFile(null)}
+          onQueued={() => {
             if (onStorageChange) onStorageChange();
           }}
         />

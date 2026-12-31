@@ -1,5 +1,90 @@
 import mongoose from 'mongoose';
+import { File } from '../models/File.js';
 import { ProcessingJob } from '../models/ProcessingJob.js';
+import { enqueueCompressionJob } from '../queues/compressionQueue.js';
+
+const SUPPORTED_IMAGE_MIMES = new Set([
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/webp',
+]);
+
+// Queue one or more image compression jobs into BullMQ/Redis
+export async function compressImages(req, res, next) {
+  try {
+    const {
+      fileIds,
+      preset = 'balanced',
+      quality,
+      format = 'original',
+      keepOriginal = false,
+    } = req.body;
+
+    if (!Array.isArray(fileIds) || fileIds.length === 0) {
+      return res.status(400).json({ error: 'Select at least one image to compress' });
+    }
+
+    const validIds = fileIds.filter((id) => mongoose.Types.ObjectId.isValid(id));
+    if (validIds.length !== fileIds.length) {
+      return res.status(400).json({ error: 'Invalid file ID in selection' });
+    }
+
+    const files = await File.find({
+      _id: { $in: validIds },
+      ownerId: req.user._id,
+      uploadStatus: 'ready',
+    });
+
+    if (files.length !== validIds.length) {
+      return res.status(404).json({ error: 'One or more selected images were not found' });
+    }
+
+    const unsupported = files.find(
+      (f) => !SUPPORTED_IMAGE_MIMES.has(f.mimeType.toLowerCase())
+    );
+    if (unsupported) {
+      return res.status(400).json({
+        error: `Unsupported image type for ${unsupported.originalName}. Use JPG, PNG, or WebP.`,
+      });
+    }
+
+    // Apply Fastest Download vs Best Quality presets if custom quality wasn't specified
+    let chosenQuality = Number(quality);
+    let chosenFormat = format;
+    if (!Number.isFinite(chosenQuality)) {
+      if (preset === 'fastest') {
+        chosenQuality = 65;
+        if (format === 'original') chosenFormat = 'webp';
+      } else if (preset === 'quality') {
+        chosenQuality = 90;
+      } else {
+        chosenQuality = 78;
+      }
+    }
+
+    const createdJobs = [];
+    for (const file of files) {
+      const jobDoc = await ProcessingJob.create({
+        ownerId: req.user._id,
+        fileId: file._id,
+        type: 'image-compress',
+        options: {
+          preset,
+          quality: Math.min(100, Math.max(10, chosenQuality)),
+          format: chosenFormat,
+          keepOriginal: Boolean(keepOriginal),
+        },
+      });
+      await enqueueCompressionJob(jobDoc);
+      createdJobs.push(jobDoc.toPublicJSON());
+    }
+
+    res.status(202).json({ jobs: createdJobs });
+  } catch (err) {
+    next(err);
+  }
+}
 
 // List the logged-in user's recent compression jobs
 export async function listJobs(req, res, next) {

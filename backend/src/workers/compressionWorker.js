@@ -5,6 +5,7 @@ import { connectDB, disconnectDB } from '../config/db.js';
 import { createBullRedisConnection } from '../config/redis.js';
 import { ProcessingJob } from '../models/ProcessingJob.js';
 import { COMPRESSION_QUEUE_NAME } from '../queues/compressionQueue.js';
+import { compressImageJob } from './imageProcessor.js';
 
 // Process a single BullMQ compression job and update ProcessingJob progress/status
 export async function processCompressionJob(bullJob) {
@@ -19,7 +20,17 @@ export async function processCompressionJob(bullJob) {
   await jobDoc.save();
 
   try {
-    // Phase 11 (Sharp) and Phase 12 (FFmpeg) will plug their processors in here
+    // Helper to save progress percentage to MongoDB as the processor advances
+    const updateProgress = async (pct) => {
+      jobDoc.progress = pct;
+      await jobDoc.save();
+      await bullJob.updateProgress(pct);
+    };
+
+    if (jobDoc.type === 'image-compress') {
+      jobDoc.result = await compressImageJob(jobDoc, updateProgress);
+    }
+
     jobDoc.status = 'completed';
     jobDoc.progress = 100;
     await jobDoc.save();

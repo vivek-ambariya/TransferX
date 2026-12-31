@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { getJob, listJobs } from '../controllers/jobController.js';
+import { compressImages, getJob, listJobs } from '../controllers/jobController.js';
 import { requireAuth } from '../middleware/auth.js';
 
 const router = Router();
@@ -9,5 +9,6 @@ router.use(requireAuth);
 
 router.get('/', listJobs);
 router.get('/:jobId', getJob);
+router.post('/compress-image', compressImages);
 
 export default router;

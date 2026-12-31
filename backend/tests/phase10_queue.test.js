@@ -2,11 +2,13 @@ import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import mongoose from 'mongoose';
+import sharp from 'sharp';
 import { createApp } from '../src/app.js';
 import { User } from '../src/models/User.js';
 import { Session } from '../src/models/Session.js';
 import { File } from '../src/models/File.js';
 import { ProcessingJob } from '../src/models/ProcessingJob.js';
+import { deleteStorageObject, uploadStorageBuffer } from '../src/config/s3.js';
 import {
   closeCompressionQueue,
   enqueueCompressionJob,
@@ -60,13 +62,22 @@ describe('Phase 10 BullMQ Queue & ProcessingJob Worker', () => {
     });
     const { user, accessToken } = await regRes.json();
 
+    const pngBuf = await sharp({
+      create: { width: 16, height: 16, channels: 3, background: { r: 10, g: 20, b: 30 } },
+    })
+      .png()
+      .toBuffer();
+
+    const storageKey = `uploads/${user.id}/sample.png`;
+    await uploadStorageBuffer(storageKey, pngBuf, 'image/png');
+
     const file = await File.create({
       ownerId: user.id,
       originalName: 'sample.png',
       mimeType: 'image/png',
       category: 'image',
-      sizeBytes: 10240,
-      storageKey: `uploads/${user.id}/sample.png`,
+      sizeBytes: pngBuf.length,
+      storageKey,
       uploadStatus: 'ready',
     });
 
@@ -103,6 +114,11 @@ describe('Phase 10 BullMQ Queue & ProcessingJob Worker', () => {
     assert.equal(listRes.status, 200);
     const listBody = await listRes.json();
     assert.equal(listBody.jobs.length, 1);
-    assert.equal(listBody.jobs[0].filename, 'sample.png');
+    assert.equal(listBody.jobs[0].filename, 'sample.webp');
+
+    const updatedFile = await File.findById(file._id);
+    if (updatedFile) {
+      await deleteStorageObject(updatedFile.storageKey);
+    }
   });
 });

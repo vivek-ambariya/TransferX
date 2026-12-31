@@ -132,7 +132,7 @@ npm run build:frontend
 - [x] **Phase 8** — Public share links backend (`ShareLink` & `DownloadLog` models, password, expiry, max downloads, revocation)
 - [x] **Phase 9** — Public share UI & multi-file bundles (share modal, QR code, `/s/:token` page, download history)
 - [x] **Phase 10** — Background job queue setup (BullMQ + Redis + `ProcessingJob` model + worker process)
-- [ ] **Phase 11** — Image compression worker (Sharp: JPG/JPEG/PNG/WebP, quality/format, overwrite vs keep original)
+- [x] **Phase 11** — Image compression worker (Sharp: JPG/JPEG/PNG/WebP, quality/format, overwrite vs keep original)
 - [ ] **Phase 12** — Video compression worker (FFmpeg: 480p/720p/1080p/Original, overwrite vs keep original, cleanup)
 - [ ] **Phase 13** — Real-time updates (Socket.IO + Redis emitter for live compression & transfer progress)
 - [ ] **Phase 14** — Cross-device transfer (QR code + 6-digit PIN pairing, scoped guest upload/download)

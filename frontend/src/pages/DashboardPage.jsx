@@ -17,6 +17,7 @@ import { fetchFiles } from '../lib/filesApi.js';
 import { fetchShareLinks } from '../lib/sharesApi.js';
 import { FilesPanel } from '../components/FilesPanel.jsx';
 import { ShareLinksPanel } from '../components/ShareLinksPanel.jsx';
+import { CompressionPanel } from '../components/CompressionPanel.jsx';
 
 // Convert a byte count into a human-readable string (e.g. 1.50 MB)
 function formatBytes(bytes = 0) {
@@ -141,7 +142,7 @@ export function DashboardPage() {
     { id: 'overview', label: 'Overview', icon: FileStack },
     { id: 'files', label: 'Files & Uploads', icon: HardDriveUpload },
     { id: 'transfer', label: 'Cross-Device QR', icon: QrCode, badge: 'Phase 14' },
-    { id: 'compress', label: 'Compression', icon: Sliders, badge: 'Phase 11' },
+    { id: 'compress', label: 'Compression', icon: Sliders },
     { id: 'shares', label: 'Share Links', icon: Link2 },
     { id: 'account', label: 'Account & Sessions', icon: Settings },
   ];
@@ -276,6 +277,10 @@ export function DashboardPage() {
         {activeTab === 'files' && <FilesPanel onStorageChange={refreshStats} />}
 
         {activeTab === 'shares' && <ShareLinksPanel onLinksChange={refreshStats} />}
+
+        {activeTab === 'compress' && (
+          <CompressionPanel onJobsCompleted={refreshStats} />
+        )}
 
         {activeTab === 'account' && (
           <div className="space-y-8">
@@ -445,7 +450,8 @@ export function DashboardPage() {
         {activeTab !== 'overview' &&
           activeTab !== 'account' &&
           activeTab !== 'files' &&
-          activeTab !== 'shares' && (
+          activeTab !== 'shares' &&
+          activeTab !== 'compress' && (
           <div className="rounded-xl border border-dashed border-slate-700 bg-slate-900/30 p-10 text-center">
             <h2 className="text-lg font-medium text-white">
               {navItems.find((i) => i.id === activeTab)?.label}

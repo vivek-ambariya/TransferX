@@ -99,6 +99,28 @@ export async function deleteStorageObject(storageKey) {
   return getS3Client().send(command);
 }
 
+// Download an object from S3/MinIO into a Node Buffer (used by image compression worker)
+export async function downloadStorageBuffer(storageKey) {
+  const command = new GetObjectCommand({
+    Bucket: env.s3Bucket,
+    Key: storageKey,
+  });
+  const res = await getS3Client().send(command);
+  const bytes = await res.Body.transformToByteArray();
+  return Buffer.from(bytes);
+}
+
+// Upload a Node Buffer directly to S3/MinIO
+export async function uploadStorageBuffer(storageKey, buffer, mimeType) {
+  const command = new PutObjectCommand({
+    Bucket: env.s3Bucket,
+    Key: storageKey,
+    Body: buffer,
+    ContentType: mimeType,
+  });
+  return getS3Client().send(command);
+}
+
 // Start a new S3/MinIO multipart upload and return its UploadId
 export async function createMultipartUpload(storageKey, mimeType) {
   const command = new CreateMultipartUploadCommand({
