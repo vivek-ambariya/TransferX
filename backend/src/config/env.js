@@ -25,3 +25,25 @@ export const env = {
   s3SecretKey: process.env.S3_SECRET_KEY || 'transferx123',
   s3ForcePathStyle: process.env.S3_FORCE_PATH_STYLE !== 'false',
 };
+
+// Refuse to boot in production with weak or placeholder JWT secrets
+export function validateProductionEnv() {
+  if (env.nodeEnv !== 'production') return;
+
+  const weakSecrets = [
+    env.jwtAccessSecret,
+    env.jwtRefreshSecret,
+  ].some(
+    (secret) =>
+      !secret ||
+      secret.length < 32 ||
+      secret.includes('replace-with') ||
+      secret.includes('dev-')
+  );
+
+  if (weakSecrets) {
+    throw new Error(
+      'Production startup blocked: set strong 32+ character JWT_ACCESS_SECRET and JWT_REFRESH_SECRET'
+    );
+  }
+}

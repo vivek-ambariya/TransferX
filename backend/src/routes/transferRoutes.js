@@ -11,11 +11,12 @@ import {
   requireTransferToken,
 } from '../controllers/transferController.js';
 import { requireAuth } from '../middleware/auth.js';
+import { pinPairRateLimiter } from '../middleware/rateLimiter.js';
 
 const router = Router();
 
 // Guest device pairing & transfer routes (no login required)
-router.post('/pair', pairDevice);
+router.post('/pair', pinPairRateLimiter, pairDevice);
 router.get('/session', requireTransferToken, getPairedSessionInfo);
 router.post('/presign-upload', requireTransferToken, guestPresignUpload);
 router.post('/confirm-upload', requireTransferToken, guestConfirmUpload);

@@ -8,11 +8,12 @@ import {
   recordPartComplete,
 } from '../controllers/multipartController.js';
 import { requireAuth } from '../middleware/auth.js';
+import { uploadRateLimiter } from '../middleware/rateLimiter.js';
 
 const router = Router();
 
 // All multipart upload endpoints require an authenticated user
-router.use(requireAuth);
+router.use(requireAuth, uploadRateLimiter);
 
 router.post('/initiate', initiateUpload);
 router.get('/:sessionId', getUploadSession);

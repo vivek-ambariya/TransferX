@@ -5,10 +5,11 @@ import { connectRedis } from './config/redis.js';
 import { ensureBucketExists } from './config/s3.js';
 import { startUploadCleanupScheduler } from './jobs/cleanupUploads.js';
 import { initSocketServer } from './realtime/socketServer.js';
-import { env } from './config/env.js';
+import { env, validateProductionEnv } from './config/env.js';
 
 // Connect to MongoDB and Redis, then start the Express HTTP + Socket.IO server
 async function start() {
+  validateProductionEnv();
   await connectDB();
   try {
     await connectRedis();

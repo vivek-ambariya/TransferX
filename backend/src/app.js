@@ -3,7 +3,9 @@ import cors from 'cors';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import morgan from 'morgan';
+import mongoose from 'mongoose';
 import { env } from './config/env.js';
+import { getRedis } from './config/redis.js';
 import authRoutes from './routes/authRoutes.js';
 import fileRoutes from './routes/fileRoutes.js';
 import multipartRoutes from './routes/multipartRoutes.js';
@@ -15,6 +17,7 @@ import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 // Build and configure the Express application with security, logging, and API routes
 export function createApp() {
   const app = express();
+  app.set('trust proxy', 1);
 
   app.use(
     helmet({
@@ -35,7 +38,17 @@ export function createApp() {
   app.use(cookieParser());
 
   app.get('/api/health', (_req, res) => {
-    res.json({ status: 'ok', service: 'transferx-api', phase: 1 });
+    const mongo =
+      mongoose.connection.readyState === 1 ? 'connected' : 'disconnected';
+    const redisStatus = getRedis().status;
+    const redis = redisStatus === 'ready' ? 'connected' : redisStatus;
+
+    res.json({
+      status: mongo === 'connected' ? 'ok' : 'degraded',
+      service: 'transferx-api',
+      mongo,
+      redis,
+    });
   });
 
   app.use('/api/auth', authRoutes);
