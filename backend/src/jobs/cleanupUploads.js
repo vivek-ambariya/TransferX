@@ -1,6 +1,7 @@
 import { File } from '../models/File.js';
+import { User } from '../models/User.js';
 import { UploadSession } from '../models/UploadSession.js';
-import { abortMultipartUpload } from '../config/s3.js';
+import { abortMultipartUpload, deleteStorageObject } from '../config/s3.js';
 
 const ONE_HOUR_MS = 60 * 60 * 1000;
 const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
@@ -41,9 +42,40 @@ export async function cleanupExpiredUploads() {
     _id: { $nin: activeSessionFileIds },
   });
 
+  // Delete ready files whose 48-hour retention window has expired
+  const expiredReadyFiles = await File.find({
+    uploadStatus: 'ready',
+    expiresAt: { $lte: now },
+  });
+
+  let deletedExpiredFiles = 0;
+  for (const file of expiredReadyFiles) {
+    try {
+      await deleteStorageObject(file.storageKey);
+      if (file.compressed?.originalStorageKey) {
+        await deleteStorageObject(file.compressed.originalStorageKey);
+      }
+    } catch {
+      // Ignore if object was already removed from S3/MinIO
+    }
+
+    await file.deleteOne();
+    const updatedUser = await User.findByIdAndUpdate(
+      file.ownerId,
+      { $inc: { storageUsedBytes: -file.sizeBytes } },
+      { new: true }
+    );
+    if (updatedUser && updatedUser.storageUsedBytes < 0) {
+      updatedUser.storageUsedBytes = 0;
+      await updatedUser.save();
+    }
+    deletedExpiredFiles += 1;
+  }
+
   return {
     abortedSessions,
     deletedPendingFiles: staleFilesResult.deletedCount || 0,
+    deletedExpiredFiles,
   };
 }
 

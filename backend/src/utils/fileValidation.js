@@ -1,4 +1,5 @@
 import path from 'path';
+import { env } from '../config/env.js';
 
 export const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024 * 1024; // 10 GB
 
@@ -110,4 +111,16 @@ export function validateFileMetadata({ filename, mimeType, sizeBytes }) {
     sanitizedName,
     category: getFileCategory(mimeType),
   };
+}
+
+// Check if adding incomingBytes would exceed the user's storage quota
+export function checkStorageQuota(currentUsedBytes, incomingBytes, limitBytes = env.maxUserStorageBytes) {
+  if (Number(currentUsedBytes || 0) + Number(incomingBytes || 0) > limitBytes) {
+    const limitGb = Math.round(limitBytes / (1024 * 1024 * 1024));
+    return {
+      allowed: false,
+      error: `Storage full (${limitGb} GB limit). Delete old files to free up space.`,
+    };
+  }
+  return { allowed: true };
 }

@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { env } from '../config/env.js';
 import { MAX_FILE_SIZE_BYTES } from '../utils/fileValidation.js';
 
 const fileSchema = new mongoose.Schema(
@@ -46,6 +47,11 @@ const fileSchema = new mongoose.Schema(
       enum: ['pending', 'ready'],
       default: 'ready',
     },
+    expiresAt: {
+      type: Date,
+      default: () => new Date(Date.now() + env.fileRetentionHours * 60 * 60 * 1000),
+      index: true,
+    },
   },
   { timestamps: true }
 );
@@ -64,6 +70,7 @@ fileSchema.methods.toPublicJSON = function toPublicJSON() {
     storageKey: this.storageKey,
     compressed: this.compressed,
     uploadStatus: this.uploadStatus,
+    expiresAt: this.expiresAt,
     createdAt: this.createdAt,
     updatedAt: this.updatedAt,
   };

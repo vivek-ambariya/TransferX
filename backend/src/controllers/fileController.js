@@ -9,7 +9,7 @@ import {
   ensureBucketExists,
   headStorageObject,
 } from '../config/s3.js';
-import { validateFileMetadata } from '../utils/fileValidation.js';
+import { checkStorageQuota, validateFileMetadata } from '../utils/fileValidation.js';
 
 // Validate file metadata, create a pending File record, and return a pre-signed upload URL
 export async function presignUpload(req, res, next) {
@@ -19,6 +19,11 @@ export async function presignUpload(req, res, next) {
 
     if (!check.valid) {
       return res.status(400).json({ error: check.error });
+    }
+
+    const quota = checkStorageQuota(req.user.storageUsedBytes, sizeBytes);
+    if (!quota.allowed) {
+      return res.status(403).json({ error: quota.error });
     }
 
     await ensureBucketExists();
@@ -110,6 +115,7 @@ export async function listFiles(req, res, next) {
         storageKey: f.storageKey,
         compressed: f.compressed,
         uploadStatus: f.uploadStatus,
+        expiresAt: f.expiresAt,
         createdAt: f.createdAt,
         updatedAt: f.updatedAt,
       })),

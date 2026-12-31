@@ -24,6 +24,9 @@ export const env = {
   s3AccessKey: process.env.S3_ACCESS_KEY || 'transferx',
   s3SecretKey: process.env.S3_SECRET_KEY || 'transferx123',
   s3ForcePathStyle: process.env.S3_FORCE_PATH_STYLE !== 'false',
+  maxUserStorageBytes:
+    Number(process.env.MAX_USER_STORAGE_GB || 50) * 1024 * 1024 * 1024,
+  fileRetentionHours: Number(process.env.FILE_RETENTION_HOURS || 48),
 };
 
 // Refuse to boot in production with weak or placeholder JWT secrets

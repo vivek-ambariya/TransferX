@@ -254,9 +254,24 @@ export function DashboardPage() {
                 </div>
                 <div className="text-2xl font-semibold text-white mt-2">
                   {formatBytes(user?.storageUsedBytes)}
+                  <span className="text-xs font-normal text-slate-400">
+                    {' '}
+                    / {formatBytes(user?.storageLimitBytes || 50 * 1024 * 1024 * 1024)}
+                  </span>
                 </div>
-                <div className="text-xs text-slate-500 mt-1">
-                  Up to 10 GB per file supported
+                {(() => {
+                  const limit = user?.storageLimitBytes || 50 * 1024 * 1024 * 1024;
+                  const pct = Math.min(100, Math.round(((user?.storageUsedBytes || 0) / limit) * 100));
+                  const barColor =
+                    pct >= 95 ? 'bg-rose-500' : pct >= 80 ? 'bg-amber-400' : 'bg-indigo-500';
+                  return (
+                    <div className="mt-2 h-1.5 w-full rounded-full bg-slate-800 overflow-hidden">
+                      <div className={`h-full ${barColor}`} style={{ width: `${pct}%` }} />
+                    </div>
+                  );
+                })()}
+                <div className="text-xs text-slate-500 mt-1.5">
+                  Up to 10 GB/file • 48h auto-retention
                 </div>
               </div>
 

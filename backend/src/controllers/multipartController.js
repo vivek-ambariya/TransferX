@@ -10,7 +10,7 @@ import {
   createPresignedPartUrl,
   ensureBucketExists,
 } from '../config/s3.js';
-import { validateFileMetadata } from '../utils/fileValidation.js';
+import { checkStorageQuota, validateFileMetadata } from '../utils/fileValidation.js';
 
 const DEFAULT_PART_SIZE = 10 * 1024 * 1024; // 10 MB
 const MIN_PART_SIZE = 5 * 1024 * 1024; // S3 minimum for non-final parts is 5 MB
@@ -27,6 +27,10 @@ export async function initiateUpload(req, res, next) {
     }
 
     const totalSize = Number(sizeBytes);
+    const quota = checkStorageQuota(req.user.storageUsedBytes, totalSize);
+    if (!quota.allowed) {
+      return res.status(403).json({ error: quota.error });
+    }
     const chosenPartSize =
       partSizeBytes && Number(partSizeBytes) >= MIN_PART_SIZE
         ? Number(partSizeBytes)

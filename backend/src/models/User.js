@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
+import { env } from '../config/env.js';
 
 const userSchema = new mongoose.Schema(
   {
@@ -44,6 +45,7 @@ userSchema.methods.toPublicJSON = function toPublicJSON() {
     name: this.name,
     email: this.email,
     storageUsedBytes: this.storageUsedBytes,
+    storageLimitBytes: env.maxUserStorageBytes,
     createdAt: this.createdAt,
     updatedAt: this.updatedAt,
   };

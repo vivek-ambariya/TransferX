@@ -12,7 +12,7 @@ import {
   ensureBucketExists,
   headStorageObject,
 } from '../config/s3.js';
-import { validateFileMetadata } from '../utils/fileValidation.js';
+import { checkStorageQuota, validateFileMetadata } from '../utils/fileValidation.js';
 import { publishRealtimeEvent } from '../realtime/eventPublisher.js';
 
 const TRANSFER_TTL_MINUTES = 15;
@@ -212,6 +212,12 @@ export async function guestPresignUpload(req, res, next) {
 
     if (!check.valid) {
       return res.status(400).json({ error: check.error });
+    }
+
+    const owner = await User.findById(req.transfer.ownerId);
+    const quota = checkStorageQuota(owner?.storageUsedBytes || 0, sizeBytes);
+    if (!quota.allowed) {
+      return res.status(403).json({ error: quota.error });
     }
 
     await ensureBucketExists();

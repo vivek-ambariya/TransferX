@@ -32,12 +32,21 @@ import { isPreviewable, PreviewModal } from './PreviewModal.jsx';
 
 const CATEGORIES = ['all', 'image', 'video', 'audio', 'document', 'archive', 'other'];
 
-// Format a byte count into a readable size string
+// Format bytes into a readable size string
 function formatBytes(bytes = 0) {
   if (bytes === 0) return '0 B';
   const units = ['B', 'KB', 'MB', 'GB', 'TB'];
   const i = Math.floor(Math.log(bytes) / Math.log(1024));
   return `${(bytes / Math.pow(1024, i)).toFixed(i === 0 ? 0 : 2)} ${units[i]}`;
+}
+
+// Show remaining hours before a file is auto-deleted by the 48h retention policy
+function formatTimeLeft(expiresAt) {
+  if (!expiresAt) return '48h retention';
+  const diffMs = new Date(expiresAt).getTime() - Date.now();
+  if (diffMs <= 0) return 'Expiring soon';
+  const hours = Math.ceil(diffMs / (60 * 60 * 1000));
+  return `${hours}h left`;
 }
 
 // Pick an icon component matching the file's category
@@ -440,7 +449,8 @@ export function FilesPanel({ onStorageChange }) {
                     <div className="text-xs text-slate-400">
                       {formatBytes(file.sizeBytes)} •{' '}
                       <span className="capitalize">{file.category}</span> •{' '}
-                      {new Date(file.createdAt).toLocaleDateString()}
+                      {new Date(file.createdAt).toLocaleDateString()} •{' '}
+                      <span className="text-slate-500">{formatTimeLeft(file.expiresAt)}</span>
                     </div>
                   </div>
                 </div>
