@@ -123,23 +123,3 @@ npm run build:frontend
 ## Deployment
 
 See [DEPLOYMENT.md](DEPLOYMENT.md) for **\$0 free-tier** cloud deployment (MongoDB Atlas M0, Upstash Redis, Backblaze B2 / Cloudflare R2, Render, Vercel/Cloudflare Pages) and full-stack Docker Compose instructions.
-
----
-
-## Development Roadmap (15 Phases)
-
-- [x] **Phase 1** — Project setup, Docker infra, JWT/session authentication, and initial React dashboard
-- [x] **Phase 2** — S3/MinIO client setup, `File` Mongoose schema, and file type/size validation
-- [x] **Phase 3** — Single-file upload, signed download URLs, file listing, and deletion (with ownership checks)
-- [x] **Phase 4** — React File Dashboard UI (drag-and-drop upload, file list, download, delete, storage usage)
-- [x] **Phase 5** — Multipart upload backend (`UploadSession` model, initiate, sign parts, complete, abort)
-- [x] **Phase 6** — Resumable 10 GB upload UI (10 MB chunks, concurrency, progress, pause/cancel, fingerprint resume)
-- [x] **Phase 7** — Incomplete upload cleanup (24h TTL + scheduled job calling `AbortMultipartUpload`)
-- [x] **Phase 8** — Public share links backend (`ShareLink` & `DownloadLog` models, password, expiry, max downloads, revocation)
-- [x] **Phase 9** — Public share UI (share modal, QR code, `/s/:token` page, inline preview, download history)
-- [x] **Phase 10** — Background job queue setup (BullMQ + Redis + `ProcessingJob` model + worker process)
-- [x] **Phase 11** — Image compression worker (Sharp: JPG/JPEG/PNG/WebP, quality/format, overwrite vs keep original)
-- [x] **Phase 12** — Video compression worker (FFmpeg: 480p/720p/1080p/Original, overwrite vs keep original, cleanup)
-- [x] **Phase 13** — Real-time updates (Socket.IO + Redis Pub/Sub for live compression & transfer progress)
-- [x] **Phase 14** — Cross-device transfer (QR code + 6-digit PIN pairing, scoped guest upload/download)
-- [x] **Phase 15** — Security hardening, production Dockerfiles, quota & 24h retention, PDF compression, and deployment guide
