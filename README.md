@@ -102,47 +102,92 @@ TransferX/
 
 ---
 
-## Getting Started
+## Complete Installation Guide (Step-by-Step)
 
-### 1. Environment Setup
+Follow these steps to run **TransferX** on your computer from scratch.
+
+### Prerequisites
+
+Install these tools before starting:
+
+- **[Node.js](https://nodejs.org/) v18+** (includes `npm`)
+- **[Docker Desktop](https://www.docker.com/products/docker-desktop/)** (runs MongoDB, Redis, and MinIO locally — no manual database installation needed)
+- **[Git](https://git-scm.com/)**
+
+---
+
+### Step 1: Clone the Repository
+
+```bash
+git clone https://github.com/vivek-ambariya/TransferX.git
+cd TransferX
+```
+
+### Step 2: Configure Environment Variables
+
+Copy the example environment file:
 
 ```bash
 cp .env.example .env
 ```
 
-### 2. Install Dependencies
+The default `.env` works out of the box for local development (`PORT=5001`, MongoDB on `27017`, Redis on `6379`, MinIO on `9000`, `50 GB` user quota, `24h` auto-cleanup).  
+*(For security, update `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET` in `.env` with your own 32+ character random strings.)*
+
+### Step 3: Start Docker Infrastructure (MongoDB, Redis, MinIO)
+
+Make sure **Docker Desktop** is open and running, then run:
+
+```bash
+npm run infra:up
+```
+
+This starts:
+- **MongoDB** (`127.0.0.1:27017`)
+- **Redis** (`127.0.0.1:6379`)
+- **MinIO S3 Storage** (`127.0.0.1:9000`, Console UI at `http://127.0.0.1:9001`)
+
+To stop Docker services later: `npm run infra:down`
+
+### Step 4: Install Backend & Frontend Dependencies
 
 ```bash
 npm --prefix backend install
 npm --prefix frontend install
 ```
 
-### 3. Start Infrastructure Services
+### Step 5: Start the Application (3 Terminals)
+
+Open **3 terminal tabs/windows** inside the `TransferX` folder:
 
 ```bash
-npm run infra:up
+# Terminal 1 — Express API & Socket.IO (http://localhost:5001)
+npm run dev:backend
 ```
 
-### 4. Run Development Servers
-
 ```bash
-# Terminal 1 — Express API + Socket.IO (http://localhost:5001)
-npm run dev:backend
-
 # Terminal 2 — BullMQ Compression Worker (Sharp, FFmpeg, pdf-lib)
 npm run dev:worker
+```
 
-# Terminal 3 — React Vite UI (http://localhost:5173)
+```bash
+# Terminal 3 — React Vite Frontend (http://localhost:5173)
 npm run dev:frontend
 ```
 
-### 5. Same-Wi-Fi Phone & Laptop Access
+### Step 6: Open TransferX & Create Your First Account
 
-1. Start the app on your host machine (`http://localhost:5173`).
-2. The backend `/api/health` endpoint automatically detects your local LAN IP (e.g. `http://192.168.1.134:5173`) so QR codes and `/s/:token` share links work directly from phones on the same Wi-Fi.
-3. Ensure `S3_PUBLIC_ENDPOINT` in `.env` points to your host LAN IP (e.g. `http://192.168.1.134:9000`) when uploading/downloading from other devices on the network.
+1. Open **`http://localhost:5173`** in your browser.
+2. Click **Create one** on the login screen to register your account.
+3. Verify the API & databases are healthy anytime at **`http://localhost:5001/api/health`** (`mongo: "connected"`, `redis: "connected"`).
 
-### 6. Run Tests & Build
+### Step 7: Use on Phone & Other Devices (Same Wi-Fi)
+
+1. Keep your laptop and phone on the **same Wi-Fi network**.
+2. TransferX automatically detects your laptop's LAN IP (e.g. `http://192.168.1.134:5173`) for QR codes and `/s/:token` share links.
+3. Ensure `S3_PUBLIC_ENDPOINT` in `.env` points to your host LAN IP (e.g. `http://192.168.1.134:9000`) and include `http://<YOUR_LAPTOP_LAN_IP>:5173` in `CLIENT_URL` when uploading/downloading from other devices on the network.
+
+### Step 8: Run Tests & Production Build (Optional)
 
 ```bash
 npm run test:backend
