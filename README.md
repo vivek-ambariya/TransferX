@@ -218,4 +218,7 @@ Cloud deployment (Backblaze B2 / Cloudflare R2 / Oracle Cloud / Render / Vercel)
 
 ## Contributing
 
-Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
+**Contributions from everyone are welcome!**  
+Fork the repo, create a feature/fix branch from `main`, run `npm run test:backend` and `npm run build:frontend`, and open a Pull Request.
+
+Please read [CONTRIBUTING.md](CONTRIBUTING.md) for contributor rules, coding guidelines, and ideas for what to build next.
