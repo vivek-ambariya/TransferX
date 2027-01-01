@@ -97,6 +97,7 @@ TransferX/
 ├── docker-compose.prod.yml # Full-stack production compose
 ├── DEPLOYMENT.md           # Free-tier & self-hosted deployment guide
 ├── CONTRIBUTING.md         # Contributor setup & PR guidelines
+├── LICENSE                 # GNU AGPL-3.0 License
 └── package.json
 ```
 
@@ -222,3 +223,9 @@ Cloud deployment (Backblaze B2 / Cloudflare R2 / Oracle Cloud / Render / Vercel)
 Fork the repo, create a feature/fix branch from `main`, run `npm run test:backend` and `npm run build:frontend`, and open a Pull Request.
 
 Please read [CONTRIBUTING.md](CONTRIBUTING.md) for contributor rules, coding guidelines, and ideas for what to build next.
+
+---
+
+## License
+
+This project is licensed under the [GNU AGPL-3.0 License](LICENSE).
