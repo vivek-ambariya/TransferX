@@ -60,7 +60,6 @@ TransferX/
 ├── docker-compose.prod.yml # Full-stack production compose
 ├── DEPLOYMENT.md           # Free-tier & self-hosted deployment guide
 ├── CONTRIBUTING.md         # Contributor setup & PR guidelines
-├── LICENSE                 # MIT License
 └── package.json
 ```
 
@@ -129,7 +128,6 @@ See [DEPLOYMENT.md](DEPLOYMENT.md) for **\$0 free-tier** cloud deployment (Mongo
 
 ---
 
-## Contributing & License
+## Contributing
 
-- Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
-- Licensed under the [MIT License](LICENSE).
+Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
