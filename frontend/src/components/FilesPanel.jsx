@@ -17,13 +17,21 @@ import {
   UploadCloud,
   X,
 } from "lucide-react";
-import { deleteUserFile, fetchFiles, getFileDownloadUrl } from "../lib/filesApi.js";
+import { deleteUserFile, fetchFiles, getFileDownloadUrl, getFileId } from "../lib/filesApi.js";
 import { cancelMultipartUpload, uploadFileSmart } from "../lib/multipartUpload.js";
 import { ShareModal } from "./ShareModal.jsx";
 import { CompressModal } from "./CompressModal.jsx";
 import { isPreviewable, PreviewModal } from "./PreviewModal.jsx";
 
 const CATEGORIES = ["all", "image", "video", "audio", "document", "archive", "other"];
+
+// Match the image job endpoint so an unsupported file cannot reject the whole batch.
+function isCompressibleImage(file) {
+  return (
+    /^image\/(jpe?g|png|webp|heic|heif)$/i.test(file.mimeType) ||
+    /\.hei[cf]$/i.test(file.originalName)
+  );
+}
 
 // Format bytes into a readable size string
 function formatBytes(bytes = 0) {
@@ -62,10 +70,34 @@ export function FilesPanel({ onStorageChange }) {
   const [search, setSearch] = useState("");
   const [isDragging, setIsDragging] = useState(false);
   const [uploads, setUploads] = useState([]);
-  const [shareFile, setShareFile] = useState(null);
-  const [compressFile, setCompressFile] = useState(null);
+  const [selectedIds, setSelectedIds] = useState(() => new Set());
+  const [shareFiles, setShareFiles] = useState(null);
+  const [compressFiles, setCompressFiles] = useState(null);
   const [previewState, setPreviewState] = useState(null);
   const controllersRef = useRef(new Map());
+
+  const selectedFiles = files.filter((file) => selectedIds.has(getFileId(file)));
+  const selectedImages = selectedFiles.filter(isCompressibleImage);
+
+  // Keep selection tied to file IDs even if an upload refreshes the list.
+  function toggleSelection(file) {
+    const id = getFileId(file);
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  // Only remove files that were actually shared, queued or deleted.
+  function deselect(completed) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      completed.forEach((file) => next.delete(getFileId(file)));
+      return next;
+    });
+  }
 
   // Load the user's files whenever filters change
   async function loadFiles() {
@@ -82,6 +114,7 @@ export function FilesPanel({ onStorageChange }) {
   }
 
   useEffect(() => {
+    setSelectedIds(new Set());
     loadFiles();
   }, [category, search]);
 
@@ -203,7 +236,7 @@ export function FilesPanel({ onStorageChange }) {
   // Download a file using a pre-signed URL
   async function handleDownload(file) {
     try {
-      const { downloadUrl } = await getFileDownloadUrl(file.id || file._id, "download");
+      const { downloadUrl } = await getFileDownloadUrl(getFileId(file), "download");
       window.open(downloadUrl, "_blank", "noopener,noreferrer");
     } catch (err) {
       setError(err.message);
@@ -213,7 +246,7 @@ export function FilesPanel({ onStorageChange }) {
   // Open inline preview modal for supported media/PDF files
   async function handlePreview(file) {
     try {
-      const { downloadUrl } = await getFileDownloadUrl(file.id || file._id, "preview");
+      const { downloadUrl } = await getFileDownloadUrl(getFileId(file), "preview");
       setPreviewState({ file, url: downloadUrl });
     } catch (err) {
       setError(err.message);
@@ -222,10 +255,11 @@ export function FilesPanel({ onStorageChange }) {
 
   // Delete a file from S3/MinIO and MongoDB
   async function handleDelete(file) {
-    const id = file.id || file._id;
+    const id = getFileId(file);
     try {
       await deleteUserFile(id);
-      setFiles((prev) => prev.filter((f) => (f.id || f._id) !== id));
+      setFiles((prev) => prev.filter((f) => getFileId(f) !== id));
+      deselect([file]);
       if (onStorageChange) onStorageChange();
     } catch (err) {
       setError(err.message);
@@ -245,7 +279,7 @@ export function FilesPanel({ onStorageChange }) {
   }
 
   return (
-    <div className="space-y-4">
+    <div className={selectedFiles.length ? "space-y-4 pb-32 sm:pb-20" : "space-y-4"}>
       {/* Drag-and-Drop Upload Zone */}
       <div
         onDragOver={(e) => {
@@ -426,10 +460,17 @@ export function FilesPanel({ onStorageChange }) {
           <div className="divide-y divide-[var(--cb-line)]">
             {files.map((file) => (
               <div
-                key={file._id}
+                key={getFileId(file)}
                 className="cb-row flex flex-col gap-3 rounded-2xl px-3 py-3 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="flex min-w-0 items-center gap-3">
+                  <input
+                    type="checkbox"
+                    aria-label={`Select ${file.originalName}`}
+                    checked={selectedIds.has(getFileId(file))}
+                    onChange={() => toggleSelection(file)}
+                    className="h-4 w-4 shrink-0 cursor-pointer accent-[var(--cb-primary)]"
+                  />
                   <div className="cb-well grid h-10 w-10 shrink-0 place-items-center rounded-xl">
                     <CategoryIcon category={file.category} />
                   </div>
@@ -462,7 +503,7 @@ export function FilesPanel({ onStorageChange }) {
                   {canCompress(file) && (
                     <button
                       type="button"
-                      onClick={() => setCompressFile(file)}
+                      onClick={() => setCompressFiles([file])}
                       className="cb-btn cb-btn-sm"
                       title="Compress"
                     >
@@ -472,7 +513,7 @@ export function FilesPanel({ onStorageChange }) {
                   )}
                   <button
                     type="button"
-                    onClick={() => setShareFile(file)}
+                    onClick={() => setShareFiles([file])}
                     className="cb-btn cb-btn-sm"
                     title="Share link"
                   >
@@ -502,21 +543,61 @@ export function FilesPanel({ onStorageChange }) {
         )}
       </div>
 
-      {shareFile && (
+      {!loading && selectedFiles.length > 0 && (
+        <div
+          role="group"
+          aria-label="Selected file actions"
+          className="cb-float fixed bottom-24 left-1/2 z-30 grid w-[calc(100%-1.5rem)] max-w-sm -translate-x-1/2 grid-cols-[auto_1fr] items-center gap-2 rounded-2xl p-2 sm:flex sm:w-max sm:max-w-none sm:p-3 lg:bottom-6"
+        >
+          <span className="px-1 text-sm font-semibold" aria-live="polite">
+            {selectedFiles.length} selected
+          </span>
+          <button
+            type="button"
+            className="cb-btn cb-btn-ghost cb-btn-sm justify-self-end"
+            onClick={() => setSelectedIds(new Set())}
+          >
+            Clear selection
+          </button>
+          <button
+            type="button"
+            className="cb-btn cb-btn-ink cb-btn-sm"
+            aria-label="Create share link"
+            onClick={() => setShareFiles(selectedFiles)}
+          >
+            <Share2 size={14} />
+            <span className="sm:hidden">Share</span>
+            <span className="hidden sm:inline">Create share link</span>
+          </button>
+          <button
+            type="button"
+            className="cb-btn cb-btn-sm"
+            disabled={selectedImages.length === 0}
+            onClick={() => setCompressFiles(selectedImages)}
+          >
+            <Sliders size={14} />
+            Compress images ({selectedImages.length})
+          </button>
+        </div>
+      )}
+
+      {shareFiles && (
         <ShareModal
-          file={shareFile}
-          onClose={() => setShareFile(null)}
+          files={shareFiles}
+          onClose={() => setShareFiles(null)}
           onCreated={() => {
+            deselect(shareFiles);
             if (onStorageChange) onStorageChange();
           }}
         />
       )}
 
-      {compressFile && (
+      {compressFiles && (
         <CompressModal
-          file={compressFile}
-          onClose={() => setCompressFile(null)}
+          files={compressFiles}
+          onClose={() => setCompressFiles(null)}
           onQueued={() => {
+            deselect(compressFiles);
             if (onStorageChange) onStorageChange();
           }}
         />

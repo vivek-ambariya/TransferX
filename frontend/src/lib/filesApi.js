@@ -1,5 +1,10 @@
 import { apiRequest } from './api.js';
 
+// List responses use id and file documents use _id.
+export function getFileId(file) {
+  return file.id || file._id;
+}
+
 // Fetch the logged-in user's files with optional category and search filters
 export async function fetchFiles({ category = 'all', search = '' } = {}) {
   const params = new URLSearchParams();
