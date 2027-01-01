@@ -97,7 +97,7 @@ TransferX/
 ├── docker-compose.prod.yml # Full-stack production compose
 ├── DEPLOYMENT.md           # Free-tier & self-hosted deployment guide
 ├── CONTRIBUTING.md         # Contributor setup & PR guidelines
-├── LICENSE                 # MIT License
+├── LICENSE                 # GNU AGPL-3.0 License
 └── package.json
 ```
 
@@ -228,4 +228,4 @@ Please read [CONTRIBUTING.md](CONTRIBUTING.md) for contributor rules, coding gui
 
 ## License
 
-This project is licensed under the [MIT License](LICENSE).
+This project is licensed under the [GNU AGPL-3.0 License](LICENSE).
