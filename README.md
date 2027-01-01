@@ -2,6 +2,9 @@
 
 **TransferX** is an all-in-one large file transfer, media compression, cross-device QR/PIN sharing, and document preview platform built with Node.js, Express, MongoDB, Redis/BullMQ, S3-compatible object storage, Socket.IO, and React.
 
+> **Current Version (v1.0 — Local & Same-Wi-Fi Mode):**  
+> This release is configured to run **locally** using Docker (`MongoDB`, `Redis`, `MinIO`) with **50 GB per-user quota** and **24-hour auto-cleanup**. Devices on the **same Wi-Fi** can upload, compress, preview, share via `/s/:token` links, and transfer files using QR codes or 6-digit PINs without any cloud billing or credit card required.
+
 ## Core Capabilities
 
 - **User Authentication & Sessions** — Registration, login, Bcrypt password hashing, short-lived Access JWTs, rotating HttpOnly Refresh Tokens with reuse detection, profile management, and active session revocation.
@@ -11,6 +14,28 @@
 - **Image, HEIC, Video & PDF Compression** — Asynchronous BullMQ workers powered by **Sharp** + **heic-convert** (JPG, JPEG, PNG, WebP, HEIC/HEIF), **FFmpeg** (`480p` / `720p` / `1080p` / `Original` MP4/WebM), and **pdf-lib** (PDFs) with **Fastest Download** vs **Best Quality** presets, live progress bar, and compression reduction stats.
 - **Public Sharing & Rich Inline Preview** — Unlisted `/s/:token` share links with optional password protection, expiry dates, max download limits, revocation, reopenable QR codes, download logs, and in-browser **Preview** for Images, Videos, Audio, PDFs, Text, **PPTX** (`pptx-preview`), and **DOCX** (`docx-preview`).
 - **Modern Glass/Mesh UI** — Corbel-inspired responsive dashboard with an expandable sidebar, sliding pill tabs, light/dark theme toggle, and 4 color palettes (`Monochrome`, `Pastel`, `Ocean`, `Sage`).
+
+---
+
+## Screenshots
+
+### Workspace Overview (Light Monochrome & Dark Pastel)
+| Light Mode (Monochrome) | Dark Mode (Pastel) |
+| --- | --- |
+| ![Workspace Overview Light](docs/screenshots/overview-light.jpg) | ![Workspace Overview Pastel Dark](docs/screenshots/overview-pastel-dark.jpg) |
+
+### Files, Cross-Device QR/PIN, Compression & Appearance
+| Files & Uploads | Media Compression Queue |
+| --- | --- |
+| ![Files & Uploads](docs/screenshots/files-uploads.jpg) | ![Media Compression](docs/screenshots/compression-dark.jpg) |
+
+| Cross-Device QR & PIN (Light) | Cross-Device QR & PIN (Dark) |
+| --- | --- |
+| ![Cross-Device Light](docs/screenshots/cross-device-light.jpg) | ![Cross-Device Dark](docs/screenshots/cross-device-dark.jpg) |
+
+| Account, Palettes & Active Sessions |
+| --- |
+| ![Account & Appearance](docs/screenshots/account-appearance.jpg) |
 
 ---
 
@@ -99,7 +124,13 @@ npm run dev:worker
 npm run dev:frontend
 ```
 
-### 5. Run Tests & Build
+### 5. Same-Wi-Fi Phone & Laptop Access
+
+1. Start the app on your host machine (`http://localhost:5173`).
+2. The backend `/api/health` endpoint automatically detects your local LAN IP (e.g. `http://192.168.1.134:5173`) so QR codes and `/s/:token` share links work directly from phones on the same Wi-Fi.
+3. Ensure `S3_PUBLIC_ENDPOINT` in `.env` points to your host LAN IP (e.g. `http://192.168.1.134:9000`) when uploading/downloading from other devices on the network.
+
+### 6. Run Tests & Build
 
 ```bash
 npm run test:backend
@@ -122,9 +153,9 @@ npm run build:frontend
 
 ---
 
-## Deployment
+## Future Cloud Deployment
 
-See [DEPLOYMENT.md](DEPLOYMENT.md) for **\$0 free-tier** cloud deployment (MongoDB Atlas M0, Upstash Redis, Cloudflare R2 / Backblaze B2, Render, Vercel/Cloudflare Pages) and full-stack Docker Compose instructions.
+Cloud deployment (Backblaze B2 / Cloudflare R2 / Oracle Cloud / Render / Vercel) is postponed for a future release. When ready to deploy publicly, see [DEPLOYMENT.md](DEPLOYMENT.md) for free-tier and full-stack Docker Compose instructions.
 
 ---
 
