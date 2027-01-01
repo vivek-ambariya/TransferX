@@ -45,6 +45,7 @@
 
 <video src="docs/screenshots/demo.webm" controls muted playsinline width="100%"></video>
 
+> **282 MB video compressed into 8.3 MB using TransferX — which you are watching right now.**  
 > If your Markdown viewer doesn't play inline `<video>`, [watch or download the demo recording (`demo.webm`)](docs/screenshots/demo.webm).
 
 ---
