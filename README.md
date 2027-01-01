@@ -17,6 +17,28 @@
 
 ---
 
+## Screenshots
+
+### Workspace Overview (Light Monochrome & Dark Pastel)
+| Light Mode (Monochrome) | Dark Mode (Pastel) |
+| --- | --- |
+| ![Workspace Overview Light](docs/screenshots/overview-light.jpg) | ![Workspace Overview Pastel Dark](docs/screenshots/overview-pastel-dark.jpg) |
+
+### Files, Cross-Device QR/PIN, Compression & Appearance
+| Files & Uploads | Media Compression Queue |
+| --- | --- |
+| ![Files & Uploads](docs/screenshots/files-uploads.jpg) | ![Media Compression](docs/screenshots/compression-dark.jpg) |
+
+| Cross-Device QR & PIN (Light) | Cross-Device QR & PIN (Dark) |
+| --- | --- |
+| ![Cross-Device Light](docs/screenshots/cross-device-light.jpg) | ![Cross-Device Dark](docs/screenshots/cross-device-dark.jpg) |
+
+| Account, Palettes & Active Sessions |
+| --- |
+| ![Account & Appearance](docs/screenshots/account-appearance.jpg) |
+
+---
+
 ## Tech Stack
 
 | Layer | Technology |
