@@ -2,6 +2,9 @@
 
 **TransferX** is an all-in-one large file transfer, media compression, cross-device QR/PIN sharing, and document preview platform built with Node.js, Express, MongoDB, Redis/BullMQ, S3-compatible object storage, Socket.IO, and React.
 
+> **Current Version (v1.0 — Local & Same-Wi-Fi Mode):**  
+> This release is configured to run **locally** using Docker (`MongoDB`, `Redis`, `MinIO`) with **50 GB per-user quota** and **24-hour auto-cleanup**. Devices on the **same Wi-Fi** can upload, compress, preview, share via `/s/:token` links, and transfer files using QR codes or 6-digit PINs without any cloud billing or credit card required.
+
 ## Core Capabilities
 
 - **User Authentication & Sessions** — Registration, login, Bcrypt password hashing, short-lived Access JWTs, rotating HttpOnly Refresh Tokens with reuse detection, profile management, and active session revocation.
@@ -99,7 +102,13 @@ npm run dev:worker
 npm run dev:frontend
 ```
 
-### 5. Run Tests & Build
+### 5. Same-Wi-Fi Phone & Laptop Access
+
+1. Start the app on your host machine (`http://localhost:5173`).
+2. The backend `/api/health` endpoint automatically detects your local LAN IP (e.g. `http://192.168.1.134:5173`) so QR codes and `/s/:token` share links work directly from phones on the same Wi-Fi.
+3. Ensure `S3_PUBLIC_ENDPOINT` in `.env` points to your host LAN IP (e.g. `http://192.168.1.134:9000`) when uploading/downloading from other devices on the network.
+
+### 6. Run Tests & Build
 
 ```bash
 npm run test:backend
@@ -122,9 +131,9 @@ npm run build:frontend
 
 ---
 
-## Deployment
+## Future Cloud Deployment
 
-See [DEPLOYMENT.md](DEPLOYMENT.md) for **\$0 free-tier** cloud deployment (MongoDB Atlas M0, Upstash Redis, Cloudflare R2 / Backblaze B2, Render, Vercel/Cloudflare Pages) and full-stack Docker Compose instructions.
+Cloud deployment (Backblaze B2 / Cloudflare R2 / Oracle Cloud / Render / Vercel) is postponed for a future release. When ready to deploy publicly, see [DEPLOYMENT.md](DEPLOYMENT.md) for free-tier and full-stack Docker Compose instructions.
 
 ---
 
