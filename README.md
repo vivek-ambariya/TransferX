@@ -12,6 +12,7 @@
 - **Storage Quota & 24h Auto-Retention** — Configurable per-user storage quota (`50 GB` local default) with a live storage gauge and automatic 24-hour file cleanup.
 - **Cross-Device QR & 6-Digit PIN Transfer** — Pair phones and laptops (`/pair`) without logging in on the paired device. Automatically detects your LAN IP on `localhost` so QR codes and share links work over the same Wi-Fi.
 - **Image, HEIC, Video & PDF Compression** — Asynchronous BullMQ workers powered by **Sharp** + **heic-convert** (JPG, JPEG, PNG, WebP, HEIC/HEIF), **FFmpeg** (`480p` / `720p` / `1080p` / `Original` MP4/WebM), and **pdf-lib** (PDFs) with **Fastest Download** vs **Best Quality** presets, live progress bar, and compression reduction stats.
+  > **Real Compression Highlights:** `283 MB` screen recording → **`8.3 MB`** · `1.98 GB` movie video → **`490 MB`** · `190 MB` video → **`7 MB`**
 - **Public Sharing & Rich Inline Preview** — Unlisted `/s/:token` share links with optional password protection, expiry dates, max download limits, revocation, reopenable QR codes, download logs, and in-browser **Preview** for Images, Videos, Audio, PDFs, Text, **PPTX** (`pptx-preview`), and **DOCX** (`docx-preview`).
 - **Modern Glass/Mesh UI** — Corbel-inspired responsive dashboard with an expandable sidebar, sliding pill tabs, light/dark theme toggle, and 4 color palettes (`Monochrome`, `Pastel`, `Ocean`, `Sage`).
 
