@@ -37,6 +37,17 @@
 | --- |
 | ![Account & Appearance](docs/screenshots/account-appearance.jpg) |
 
+| Live Video Compression Progress | Compression Savings (94%–96% Reduced) |
+| --- | --- |
+| ![Compression Progress](docs/screenshots/compression-progress.jpg) | ![Compression Results](docs/screenshots/compression-results.jpg) |
+
+### Demo Walkthrough
+
+[![TransferX Demo Preview](docs/screenshots/demo-preview.gif)](docs/screenshots/demo.webm)
+
+> **282 MB video compressed into 8.3 MB using TransferX — which you are watching right now.**  
+> Click the preview above to [watch or download the full 2-minute recording (`demo.webm`)](docs/screenshots/demo.webm).
+
 ---
 
 ## Tech Stack
