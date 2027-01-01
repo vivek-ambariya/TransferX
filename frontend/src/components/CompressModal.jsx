@@ -1,17 +1,19 @@
 import { useState } from "react";
 import { Sliders, Sparkles, X, Zap } from "lucide-react";
+import { getFileId } from "../lib/filesApi.js";
 import { compressImages, compressPdf, compressVideo } from "../lib/jobsApi.js";
 
 // Modal to configure image (Sharp), video (FFmpeg), or PDF compression presets and options
-export function CompressModal({ file, onClose, onQueued }) {
-  const isVideo = file.category === "video";
-  const isPdf = file.mimeType === "application/pdf";
+export function CompressModal({ files, onClose, onQueued }) {
+  const singleFile = files.length === 1 ? files[0] : null;
+  const isVideo = singleFile?.category === "video";
+  const isPdf = singleFile?.mimeType === "application/pdf";
 
   const [preset, setPreset] = useState("fastest");
   const [format, setFormat] = useState(isVideo ? "mp4" : "webp");
   const [quality, setQuality] = useState(65);
   const [resolution, setResolution] = useState("480p");
-  const [keepOriginal, setKeepOriginal] = useState(false);
+  const [keepOriginal, setKeepOriginal] = useState(files.length > 1);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
@@ -42,18 +44,17 @@ export function CompressModal({ file, onClose, onQueued }) {
     e.preventDefault();
     setError("");
     setSubmitting(true);
-    const fileId = file.id || file._id;
     try {
       if (isPdf) {
         const data = await compressPdf({
-          fileId,
+          fileId: getFileId(singleFile),
           preset: preset === "custom" ? "fastest" : preset,
           keepOriginal,
         });
         if (onQueued) onQueued([data.job]);
       } else if (isVideo) {
         const data = await compressVideo({
-          fileId,
+          fileId: getFileId(singleFile),
           preset: preset === "custom" ? "balanced" : preset,
           resolution,
           format,
@@ -62,7 +63,7 @@ export function CompressModal({ file, onClose, onQueued }) {
         if (onQueued) onQueued([data.job]);
       } else {
         const data = await compressImages({
-          fileIds: [fileId],
+          fileIds: files.map(getFileId),
           preset,
           quality: Number(quality),
           format,
@@ -80,12 +81,14 @@ export function CompressModal({ file, onClose, onQueued }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-      <div className="cb-float w-full max-w-md rounded-3xl p-6">
+      <div className="cb-float max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl p-6">
         <div className="mb-4 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Sliders size={18} className="text-[var(--cb-primary)]" />
             <h2 className="text-[17px] font-semibold">
-              Compress {isPdf ? "PDF" : isVideo ? "Video" : "Image"}
+              {singleFile
+                ? `Compress ${isPdf ? "PDF" : isVideo ? "Video" : "Image"}`
+                : `Compress ${files.length} Images`}
             </h2>
           </div>
           <button
@@ -98,8 +101,8 @@ export function CompressModal({ file, onClose, onQueued }) {
           </button>
         </div>
 
-        <p className="cb-faint mb-4 truncate text-xs">
-          File: <span className="font-semibold text-[var(--cb-text)]">{file.originalName}</span>
+        <p className="cb-faint mb-4 max-h-24 overflow-y-auto break-all text-xs">
+          {singleFile ? "File" : "Files"}: <span className="font-semibold text-[var(--cb-text)]">{files.map((file) => file.originalName).join(", ")}</span>
         </p>
 
         {error && (
@@ -227,7 +230,7 @@ export function CompressModal({ file, onClose, onQueued }) {
               onChange={(e) => setKeepOriginal(e.target.checked)}
               className="h-4 w-4 rounded accent-[var(--cb-primary)]"
             />
-            Keep original file alongside compressed version
+            {singleFile ? "Keep original file alongside compressed version" : "Keep original files"}
           </label>
 
           <div className="flex justify-end gap-2 pt-2">
