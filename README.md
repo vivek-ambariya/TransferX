@@ -37,6 +37,16 @@
 | --- |
 | ![Account & Appearance](docs/screenshots/account-appearance.jpg) |
 
+| Live Video Compression Progress | Compression Savings (94%–96% Reduced) |
+| --- | --- |
+| ![Compression Progress](docs/screenshots/compression-progress.jpg) | ![Compression Results](docs/screenshots/compression-results.jpg) |
+
+### Demo Walkthrough
+
+<video src="docs/screenshots/demo.webm" controls muted playsinline width="100%"></video>
+
+> If your Markdown viewer doesn't play inline `<video>`, [watch or download the demo recording (`demo.webm`)](docs/screenshots/demo.webm).
+
 ---
 
 ## Tech Stack
